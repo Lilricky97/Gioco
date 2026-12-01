@@ -906,19 +906,19 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 @keyframes pf-va{from{transform:translateX(-105%)}to{transform:translateX(200%)}}
 .pf-luce{animation:pf-luce .7s steps(2,jump-none) infinite;animation-delay:var(--d)}
 @keyframes pf-luce{50%{opacity:.25}}
-.pf-sparo{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 80% 62%,rgba(255,140,40,.35),rgba(10,15,36,.6) 70%);animation:pf-sp 1.65s forwards}
-@keyframes pf-sp{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0}}
-.pf-sp-c{position:absolute;left:-2%;bottom:14%;width:70%;animation:pf-sp-in .35s ease-out both,pf-rinc .22s .5s ease-out;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.pf-sparo{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 80% 62%,rgba(255,140,40,.35),rgba(10,15,36,.6) 70%);animation:pf-sp .9s forwards}
+@keyframes pf-sp{0%{opacity:0}8%{opacity:1}72%{opacity:1}100%{opacity:0}}
+.pf-sp-c{position:absolute;left:-2%;bottom:14%;width:70%;animation:pf-sp-in .16s ease-out both,pf-rinc .15s .2s ease-out;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
 .pf-sp-c svg{display:block;width:100%;overflow:visible}
 @keyframes pf-sp-in{from{transform:translateX(-100%)}}
 @keyframes pf-rinc{40%{transform:translateX(-6%)}}
-.pf-lampo{opacity:0;transform-box:fill-box;transform-origin:left center;animation:pf-lampo .28s .5s ease-out}
+.pf-lampo{opacity:0;transform-box:fill-box;transform-origin:left center;animation:pf-lampo .18s .2s ease-out}
 @keyframes pf-lampo{0%{opacity:1;transform:scale(.3)}60%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(1)}}
-.pf-proj{opacity:0;animation:pf-proj .26s .5s linear}
+.pf-proj{opacity:0;animation:pf-proj .13s .2s linear}
 @keyframes pf-proj{0%{opacity:1;transform:translateX(0)}100%{opacity:1;transform:translateX(62px)}}
-.pf-scoppio{position:absolute;left:84%;bottom:30%;font-size:76px;line-height:1;opacity:0;transform:translate(-50%,50%);animation:pf-scop .7s .76s ease-out forwards}
+.pf-scoppio{position:absolute;left:84%;bottom:30%;font-size:76px;line-height:1;opacity:0;transform:translate(-50%,50%);animation:pf-scop .5s .33s ease-out forwards}
 @keyframes pf-scop{0%{opacity:1;transform:translate(-50%,50%) scale(.2)}45%{opacity:1;transform:translate(-50%,50%) scale(1.45)}100%{opacity:0;transform:translate(-50%,50%) scale(1.1)}}
-.pf-sp-t{position:absolute;top:9%;left:0;right:0;text-align:center;font:400 72px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;color:#ffd23f;text-shadow:0 0 18px #ff2040,0 4px 0 #8a0d22;opacity:0;animation:pf-sp-t .5s .74s ease-out forwards}
+.pf-sp-t{position:absolute;top:9%;left:0;right:0;text-align:center;font:400 72px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;color:#ffd23f;text-shadow:0 0 18px #ff2040,0 4px 0 #8a0d22;opacity:0;animation:pf-sp-t .3s .32s ease-out forwards}
 @keyframes pf-sp-t{0%{opacity:1;transform:scale(.4) rotate(-8deg)}60%{opacity:1;transform:scale(1.2) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}
 @media (prefers-reduced-motion:reduce){.pf-luce{animation:none}}
 .chi,.dif{display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
@@ -4581,9 +4581,9 @@ GIOCHI_AVVENTO[9] = {
         const vecchio = pan.querySelector('.pf-sparo'); if (vecchio) vecchio.remove();
         const sp = document.createElement('div'); sp.className = 'pf-sparo';
         sp.innerHTML = `<div class="pf-sp-c">${carroPF(true)}</div><div class="pf-scoppio">💥</div><div class="pf-sp-t">BOOM!</div>`; pan.appendChild(sp);
-        setTimeout(() => { if (box.isConnected) { suoni.rumore(.25, 2600, .35); suoni.tono(95, 'sawtooth', .22, .2, 0, 40); } }, 500);   // il colpo di cannone
-        setTimeout(() => { if (!box.isConnected) return; suoni.rumore(.7, 500, .5); vibra([60, 40, 90]); pan.classList.remove('no'); void pan.offsetWidth; pan.classList.add('no'); }, 760);
-        setTimeout(() => sp.remove(), 1650);
+        setTimeout(() => { if (box.isConnected) { suoni.rumore(.2, 2600, .35); suoni.tono(95, 'sawtooth', .18, .2, 0, 40); } }, 200);   // il colpo di cannone
+        setTimeout(() => { if (!box.isConnected) return; suoni.rumore(.5, 500, .5); vibra([60, 40, 90]); pan.classList.remove('no'); void pan.offsetWidth; pan.classList.add('no'); }, 330);
+        setTimeout(() => sp.remove(), 900);
         return;
       }
       const st = [i]; let n = 0;
