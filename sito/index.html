@@ -715,6 +715,9 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 .avv-pt5 small{font-size:11px;color:var(--muto);font-weight:700}.avv-pt5 b{font:400 24px/1 "Bebas Neue",sans-serif;color:var(--giallo)}
 .avv-nota{margin:6px 0 0;font-size:13px;color:var(--muto);line-height:1.4}
 .avv-uno{margin:12px 0 10px}
+.avv-storia{margin:14px 0 4px;padding:12px 14px 14px;border-radius:10px;background:#fff8e8;color:#2a1d10;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 0 0 2px rgba(201,162,74,.5)}
+.avv-storia h4{margin:0 0 6px;font:400 22px/1 "Bebas Neue",sans-serif;letter-spacing:.05em;color:#b3392f}
+.avv-storia p{margin:0;font-size:15.5px;line-height:1.5;font-style:italic}.avv-storia b{font-style:normal;color:#8a0d22}
 .avv-ist-d{margin-top:12px;text-align:left}.avv-ist-d summary{cursor:pointer;font:700 14px Archivo,sans-serif;color:var(--menta);padding:6px 0}
 .avv-ris{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 14px;padding:14px;border-radius:8px;border:1px solid rgba(70,245,192,.45);background:rgba(70,245,192,.06)}
 .avv-ris span{color:var(--muto);font-size:13px;text-transform:uppercase;letter-spacing:.1em}
@@ -5215,6 +5218,13 @@ const ISTRUZIONI_AVV = {
   18: { passi: ['<b>Alza il volume</b> 🔊 e tocca "Inizia".', 'Il telefono suona l\'inizio di una canzone di Natale: tocca il <b>titolo giusto</b> tra 4, anche prima che finisca (puoi riascoltarla).', 'Sono 5 canzoni.'], durata: 'al massimo 90 secondi', vince: PIU_GIUSTE },
   19: { passi: ['Le domande sul gruppo le ha scritte l\'amministratore.', 'Leggi la domanda e tocca la <b>risposta giusta</b>.', 'Giusta = verde, sbagliata = rossa (e si illumina quella giusta).'], durata: 'al massimo 2 minuti e mezzo', vince: PIU_GIUSTE }
 };
+// la storia del giorno (Ricky, 1/12/2026): un piccolo racconto prima di giocare, dopo le istruzioni
+const STORIE_AVV = {
+  1: 'Ema e la Fra sono in giro a chiacchierare quando, all\'improvviso, il cielo si accende di arancione: <b>un tramonto da cartolina!</b> 🌅 La Fra non ha dubbi: «Fammi subito una foto!». Ema sfodera il cellulare eeeee…',
+  2: 'Il Cava esce dalla casa nuova e il cielo è già nero: piove, la giornata è da dimenticare e, per non farsi mancare niente, gli tocca pure passare dallo <b>sterrato</b>. 🌧️ Torna a casa tardi, con l\'Audi A3 che sembra uscita da un rally… ma niente lo ferma: la macchina va lavata, <b>adesso</b>! Tu sei gentile e gli dai una mano. 🧽',
+  4: 'In questi giorni a La Spezia passa il <b>Giro d\'Italia</b>: traffico, strade chiuse e transenne da sistemare ovunque. 🚴 La Nico è in strada col suo giubbotto giallo, un po\' a lavorare e un po\' a cazzeggiare. I colleghi? Al bar, ovviamente. ☕ Passi di lì per caso e… le dai una mano a chiudere le strade!'
+};
+const storiaHTML = n => STORIE_AVV[n] ? `<div class="avv-storia"><h4>📖 La storia</h4><p>${STORIE_AVV[n]}</p></div>` : '';
 function istruzioniHTML(n, g) {
   const I = ISTRUZIONI_AVV[n];
   if (!I) return `<p class="avv-reg">${g.regole}</p>`;
@@ -5246,7 +5256,7 @@ function apriCasella(n, test) {
     const mostra = C => { box.innerHTML = risultatoAvvHTML(C, n, g); chiudi.hidden = false; aggiornaCaselle(); };
     const intro = () => {
       chiudi.hidden = false;
-      box.innerHTML = `${istruzioniHTML(n, g)}${test ? '' : '<p class="hint avv-uno">⚠️ Hai <b>un solo tentativo</b>: premi Gioca solo quando sei pronto (se chiudi a metà, il tentativo è perso).</p>'}<button class="btn big wide" id="avv-via">${test ? '▶ Prova' : '▶ Gioca'}</button>`;
+      box.innerHTML = `${istruzioniHTML(n, g)}${storiaHTML(n)}${test ? '' : '<p class="hint avv-uno">⚠️ Hai <b>un solo tentativo</b>: premi Gioca solo quando sei pronto (se chiudi a metà, il tentativo è perso).</p>'}<button class="btn big wide" id="avv-via">${test ? '▶ Prova' : '▶ Gioca'}</button>`;
       box.querySelector('#avv-via').onclick = async e => {
         e.target.disabled = true;
         if (!test) {
