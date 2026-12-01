@@ -702,6 +702,20 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 .lab-r.pronto{border-color:rgba(70,245,192,.45)}
 .avv-c.fatta .avv-o::after{content:" ✓"}
 .avv-reg{font-size:16px;line-height:1.45;margin:4px 0 6px}
+.avv-ist{text-align:left;margin:2px 0 8px}
+.avv-ist h4{margin:12px 0 6px;font:400 22px/1 "Bebas Neue",sans-serif;letter-spacing:.05em;color:var(--giallo)}
+.avv-passi{margin:0;padding:0;list-style:none;counter-reset:passo;display:flex;flex-direction:column;gap:7px}
+.avv-passi li{counter-increment:passo;position:relative;padding-left:34px;font-size:15px;line-height:1.4}
+.avv-passi li::before{content:counter(passo);position:absolute;left:0;top:-1px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--rosa);color:#fff;font:400 17px/1 "Bebas Neue",sans-serif;box-shadow:0 0 8px rgba(255,62,165,.5)}
+.avv-dur{margin:10px 0 2px;font-size:14px;color:var(--muto)}.avv-dur b{color:var(--testo)}
+.avv-vince{margin:2px 0 0;font-size:15px;line-height:1.4}
+.avv-pt5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.avv-pt5 span{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:8px;background:var(--campo);border:1px solid var(--line)}
+.avv-pt5 span:nth-child(1){border-color:#ffc83d;background:rgba(255,200,61,.12)}.avv-pt5 span:nth-child(2){border-color:#cfd6e2}.avv-pt5 span:nth-child(3){border-color:#d08a4a}
+.avv-pt5 small{font-size:11px;color:var(--muto);font-weight:700}.avv-pt5 b{font:400 24px/1 "Bebas Neue",sans-serif;color:var(--giallo)}
+.avv-nota{margin:6px 0 0;font-size:13px;color:var(--muto);line-height:1.4}
+.avv-uno{margin:12px 0 10px}
+.avv-ist-d{margin-top:12px;text-align:left}.avv-ist-d summary{cursor:pointer;font:700 14px Archivo,sans-serif;color:var(--menta);padding:6px 0}
 .avv-ris{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 14px;padding:14px;border-radius:8px;border:1px solid rgba(70,245,192,.45);background:rgba(70,245,192,.06)}
 .avv-ris span{color:var(--muto);font-size:13px;text-transform:uppercase;letter-spacing:.1em}
 .avv-ris b{font:400 44px/1 "Bebas Neue",sans-serif;color:#effff9;text-shadow:0 0 12px var(--menta)}
@@ -5177,6 +5191,40 @@ function quizLab(n) {
   });
 }
 
+// ---- istruzioni di ogni casella (Ricky, 1/12/2026): "una piccola spiegazione di cosa bisogna fare… e come vengono assegnati i punti" ----
+// passi = come si gioca; durata; vince = chi vince la casella. Sotto, per tutti: i punti per la classifica generale (5-4-3-2-1 ai primi 5).
+const PIU_GIUSTE = 'Vince chi ne indovina <b>di più</b>; a pari risposte giuste, chi ci mette <b>meno tempo</b>. Con zero giuste niente punti.';
+const ISTRUZIONI_AVV = {
+  1: { passi: ['Premi <b>Gioca</b>: parte il conto alla rovescia 3, 2, 1.', 'Nel mirino c\'è la Fra: <b>tocca il pulsante di scatto</b> più volte che puoi.', 'Ogni tocco è una foto: il contatore le conta tutte.'], durata: '10 secondi', vince: 'Vince chi fa <b>più foto</b>.' },
+  2: { passi: ['Premi <b>Gioca</b> e aspetta il 3, 2, 1.', 'Striscia il dito <b>su e giù</b> sulla macchina del Cava, più veloce che puoi.', 'Conta ogni passata lunga (i movimenti piccolissimi no): più passate fai, più l\'Audi torna pulita.'], durata: '10 secondi', vince: 'Vince chi fa <b>più passate</b>.' },
+  3: { passi: ['Ci sono <b>10 carte coperte</b>: dietro ci sono 5 coppie di foto del gruppo.', 'Tocca due carte: se sono uguali restano girate, se no si rigirano.', 'Trova tutte e 5 le coppie il prima possibile.'], durata: 'al massimo 2 minuti e mezzo', vince: 'Vince chi ci mette <b>meno tempo</b>. Oltre i 150 secondi non vale.' },
+  4: { passi: ['Tocca la transenna 🚧 (meglio da sotto, così il dito non la copre) e <b>trascinala</b> lungo la strada fino al riquadro <b>QUI</b>.', 'Se tocchi un bordo, un cono, una buca o un tombino fa <b>bzzz</b>: <b>+3 secondi</b> (se ci strisci contro, +3 secondi ogni secondo).', 'Le strade sono 3, una dopo l\'altra.'], durata: 'al massimo 2 minuti', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +3 secondi dei tocchi già sommati.' },
+  5: { passi: ['Dai 6 comignoli spuntano le facce del gruppo col cappello: <b>toccale</b> prima che rientrino (<b>+1</b>).', 'Ogni tanto spunta il <b>carbone</b>: se lo tocchi <b>−1</b>.', 'Più passa il tempo, più vanno veloci.'], durata: '15 secondi', vince: 'Vince chi acchiappa <b>più pippegoni</b>.' },
+  6: { passi: ['Un regalo scorre avanti e indietro sopra la pila.', '<b>Tocca lo schermo</b> per farlo cadere: il pezzo che sporge si taglia via e il regalo dopo è più piccolo.', 'Preciso = "Perfetto! ✨" e resta intero. Se lo manchi del tutto la torre crolla e il gioco finisce.'], durata: '25 secondi', vince: 'Vince la torre <b>più alta</b> (più regali).' },
+  7: { passi: ['La faccia di un amico col cappello scorre avanti e indietro.', '<b>Tocca lo schermo</b>: la palla di neve parte dritta verso il centro. Tira un attimo prima che la faccia passi lì!', 'Una palla alla volta. A ogni centro arriva un altro amico, più veloce.'], durata: '15 secondi', vince: 'Vince chi fa <b>più centri</b>.' },
+  8: { passi: ['Compare un <b>post vero</b> del gruppo (mai uno dei tuoi).', 'Tocca <b>chi l\'ha scritto</b> tra i 4 nomi: giusta = verde, sbagliata = rossa.', 'Sono 5 post, uno dopo l\'altro.'], durata: 'al massimo 90 secondi', vince: PIU_GIUSTE },
+  9: { passi: ['Le lettere di una parola del gruppo sono tutte mescolate (a volte c\'è un indizio 💡).', 'Toccale <b>nell\'ordine giusto</b>; ⌫ cancella l\'ultima. Se la parola è sbagliata si ricomincia.', 'Sono 5 parole. Se una proprio non ti viene: <b>Passo</b>, ma prendi +20 secondi.'], durata: 'al massimo 2 minuti', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +20 secondi delle parole passate.' },
+  10: { passi: ['Due salotti di Natale quasi uguali, uno sopra l\'altro.', 'Trova le <b>5 differenze</b> e toccale (sopra o sotto, è uguale).', 'Ogni tocco a vuoto costa <b>+3 secondi</b>.'], durata: 'al massimo 90 secondi', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +3 secondi degli errori. Se scade il tempo, +30 secondi per ogni differenza non trovata.' },
+  11: { passi: ['La foto profilo di un amico è tagliata in <b>9 pezzi</b> mescolati.', 'Tocca un pezzo e poi un altro: <b>si scambiano</b>. Quelli al posto giusto si colorano di verde.', 'Rimetti a posto la faccia: alla fine scopri chi era!'], durata: 'al massimo 2 minuti', vince: 'Vince chi ci mette <b>meno tempo</b>. Oltre i 2 minuti non vale.' },
+  12: { passi: ['Lo schermo è <b>rosso</b>: aspetta…', 'Quando diventa <b>verde</b> con CIN CIN! 🥂 tocca il più in fretta che puoi.', 'Si fa <b>5 volte</b>. Se tocchi quando è ancora rosso: falsa partenza, +0,5 secondi e si rifà.'], durata: 'una ventina di secondi', vince: 'Vince chi ha i <b>riflessi più rapidi</b> (la media più bassa, con le false partenze).' },
+  13: { passi: ['Compare una <b>foto profilo</b> del gruppo, ingrandita e sfocata.', 'Piano piano si vede meglio: tocca <b>il nome giusto</b> appena la riconosci.', 'Sono 5 foto: giusta = verde, sbagliata = rossa.'], durata: 'al massimo 90 secondi', vince: PIU_GIUSTE },
+  14: { passi: ['Sei sulla slitta (con la tua foto!) e scendi giù per la neve.', '<b>Tocca a sinistra o a destra</b> dello schermo per cambiare corsia.', 'Schiva alberi, pupazzi e sassi (se sbatti rallenti) e prendi i regali: <b>+15 metri</b>.'], durata: '20 secondi', vince: 'Vince chi fa <b>più metri</b>.' },
+  15: { passi: ['Tieni il dito sullo schermo e <b>spostalo a destra e a sinistra</b>: il sacco di Babbo Natale lo segue.', 'Regalo <b>+1</b>, stella d\'oro <b>+3</b>, carbone <b>−1</b>.', 'Più va avanti, più cadono veloci.'], durata: '20 secondi', vince: 'Vince chi fa <b>più punti</b>.' },
+  16: { passi: ['Le 4 campanelle si accendono e suonano in un certo ordine: <b>guarda e ascolta</b>.', 'Quando compare "Tocca a te!" toccale <b>nello stesso ordine</b>.', 'Ogni volta se ne aggiunge una. Al primo sbaglio è finita.'], durata: 'al massimo 2 minuti e mezzo', vince: 'Vince chi ripete la <b>fila più lunga</b>.' },
+  17: { passi: ['<b>Tieni premuto</b>: agiti la bottiglia e la pressione sale sempre più in fretta.', '<b>Lascia</b> e il tappo vola: più pressione, più va lontano.', 'Occhio alla <b>zona rossa</b> (sopra il 90%): lì la bottiglia può scoppiare e quel tiro vale 0.'], durata: '3 tiri', vince: 'Vince il <b>tappo più lontano</b>: conta il tuo tiro migliore.' },
+  18: { passi: ['<b>Alza il volume</b> 🔊 e tocca "Inizia".', 'Il telefono suona l\'inizio di una canzone di Natale: tocca il <b>titolo giusto</b> tra 4, anche prima che finisca (puoi riascoltarla).', 'Sono 5 canzoni.'], durata: 'al massimo 90 secondi', vince: PIU_GIUSTE },
+  19: { passi: ['Le domande sul gruppo le ha scritte l\'amministratore.', 'Leggi la domanda e tocca la <b>risposta giusta</b>.', 'Giusta = verde, sbagliata = rossa (e si illumina quella giusta).'], durata: 'al massimo 2 minuti e mezzo', vince: PIU_GIUSTE }
+};
+function istruzioniHTML(n, g) {
+  const I = ISTRUZIONI_AVV[n];
+  if (!I) return `<p class="avv-reg">${g.regole}</p>`;
+  return `<div class="avv-ist"><h4>📋 Come si gioca</h4><ol class="avv-passi">${I.passi.map(p => `<li>${p}</li>`).join('')}</ol>
+    <p class="avv-dur">⏱ <b>${I.durata}</b></p><p class="avv-vince">🎯 ${I.vince}</p>
+    <h4>🏆 Punti per la classifica</h4>
+    <div class="avv-pt5">${[5, 4, 3, 2, 1].map((p, i) => `<span><small>${i + 1}°</small><b>+${p}</b></span>`).join('')}</div>
+    <p class="avv-nota">I primi 5 di oggi prendono questi punti per la classifica generale dell'avvento. A pari risultato è davanti chi ha giocato per primo.</p></div>`;
+}
+
 const unitaAvv = (g, r) => g.formato ? g.formato(r) : `${r} ${r === 1 ? g.unita[0] : g.unita[1]}`;
 async function caricaAvvento() { S.avv = await rpc('avvento_classifica'); return S.avv; }
 function risultatoAvvHTML(C, n, g) {
@@ -5185,7 +5233,8 @@ function risultatoAvvHTML(C, n, g) {
   return `${mio ? `<div class="avv-ris"><span>Il tuo risultato</span><b>${esc(unitaAvv(g, mio.punteggio))}</b><small>${mio.pos}° posto${mio.punti ? ` · <b>+${mio.punti} punti</b>` : ' · niente punti'}</small></div>`
       : fatto ? `<div class="avv-ris"><span>Hai già giocato</span><small>${fatto.finito ? 'Risultato 0: niente punti' : 'Il gioco si era interrotto: il tentativo è andato'}</small></div>` : ''}
     <div class="avv-gr"><h4>Classifica della casella ${n}</h4>${L.length ? L.map(x => `<div class="avv-gr-r${x === mio ? ' io' : ''}"><span class="pos">${x.pos}°</span>${avatar(x.name, 's')}<span class="nm">${esc(x.name)}</span><span class="ris">${esc(unitaAvv(g, x.punteggio))}</span><b class="pt">${x.punti ? '+' + x.punti : ''}</b></div>`).join('') : '<p class="muto">Nessuno ha ancora finito questo giochino.</p>'}
-    <p class="hint">5, 4, 3, 2 e 1 punti ai primi cinque. A pari risultato vince chi ha giocato prima.</p></div>`;
+    <p class="hint">5, 4, 3, 2 e 1 punti ai primi cinque. A pari risultato vince chi ha giocato prima.</p></div>
+    ${ISTRUZIONI_AVV[n] ? `<details class="avv-ist-d"><summary>📋 Come si gioca e come si prendono i punti</summary>${istruzioniHTML(n, g)}</details>` : ''}`;
 }
 function apriCasella(n, test) {
   const g = GIOCHI_AVVENTO[n], k = AVV_COL[AVV_ORDINE.indexOf(n) % AVV_COL.length];
@@ -5197,7 +5246,7 @@ function apriCasella(n, test) {
     const mostra = C => { box.innerHTML = risultatoAvvHTML(C, n, g); chiudi.hidden = false; aggiornaCaselle(); };
     const intro = () => {
       chiudi.hidden = false;
-      box.innerHTML = `<p class="avv-reg">${g.regole}</p>${test ? '' : '<p class="hint">Hai <b>un solo tentativo</b>: premi Gioca solo quando sei pronto.</p>'}<button class="btn big wide" id="avv-via">${test ? '▶ Prova' : '▶ Gioca'}</button>`;
+      box.innerHTML = `${istruzioniHTML(n, g)}${test ? '' : '<p class="hint avv-uno">⚠️ Hai <b>un solo tentativo</b>: premi Gioca solo quando sei pronto (se chiudi a metà, il tentativo è perso).</p>'}<button class="btn big wide" id="avv-via">${test ? '▶ Prova' : '▶ Gioca'}</button>`;
       box.querySelector('#avv-via').onclick = async e => {
         e.target.disabled = true;
         if (!test) {
