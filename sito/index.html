@@ -883,9 +883,32 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 .qz-l{display:flex;flex-direction:column;gap:10px;margin:8px 0}
 .qz-r{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;margin:0}.qz-r legend{padding:0 6px;font:400 18px "Bebas Neue",sans-serif;letter-spacing:.05em;color:var(--giallo)}
 .qz-r input{margin:0}.qz-g{border-color:rgba(70,245,192,.5)!important}
-/* ---------- avvento: giochini 8 (chi l'ha scritto), 9 (anagrammi), 10 (differenze) + parole del Laboratorio ---------- */
-.chi,.ana,.dif{display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
-.chi-p,.ana-p{position:relative;width:min(100%,380px);min-height:340px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 12px;border-radius:12px;background:linear-gradient(#141d45,#0e1533);box-shadow:0 0 0 2px rgba(255,255,255,.1)}
+/* ---------- avvento: giochini 8 (chi l'ha scritto), 9 (prato fiorito di Ema), 10 (differenze) + parole del Laboratorio ---------- */
+.pf{display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pf-p{position:relative;width:min(100%,360px,calc((88dvh - 230px) * .8));aspect-ratio:4/5;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(10,1fr);gap:2px;padding:6px;border-radius:12px;
+  background:linear-gradient(#1d5530,#123a20);box-shadow:0 0 0 2px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.45);touch-action:manipulation;overflow:hidden}
+.pf-p.no{animation:scossa .3s}.pf-p .acc-cd{font-size:58px}
+.pf-c{position:relative;min-width:0;min-height:0;border:0;padding:0;border-radius:5px;display:grid;place-items:center;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+  background:linear-gradient(160deg,#fff,#dbe7f6);box-shadow:inset 0 -3px 0 #a9c0dd;color:#222;font:400 clamp(17px,6vw,25px)/1 "Bebas Neue",sans-serif}
+.pf-c.b{background:linear-gradient(160deg,#f2f7ff,#cbdbef)}.pf-c:disabled{cursor:default}
+.pf-c.ap{background:#b4dc7e;box-shadow:none}.pf-c.ap.b{background:#a6d26c}
+.pf-fi{font-size:clamp(10px,3.4vw,14px);opacity:.9}
+.pf-c.n1{color:#1d4ed8}.pf-c.n2{color:#7b1fa2}.pf-c.n3{color:#c62828}.pf-c.n4{color:#0d1b6e}.pf-c.n5{color:#7b2e00}.pf-c.n6{color:#00695c}.pf-c.n7{color:#111}.pf-c.n8{color:#555}
+.pf-c.f{font-size:clamp(13px,4.4vw,18px)}
+.pf-c.boom{background:#ff4d4d;box-shadow:0 0 10px #ff2040;animation:scossa .3s}.pf-c.mina{background:#f1cccc}
+.pf-c svg{width:72%;height:72%}
+.pf-modo{display:flex;gap:6px;width:min(100%,360px)}
+.pf-modo button{flex:1;padding:10px 6px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--muto);font:800 13px Archivo,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;touch-action:manipulation}
+.pf-modo button.on{color:#0a0f24;background:var(--menta);border-color:var(--menta);box-shadow:0 0 12px rgba(70,245,192,.45)}
+.pf-modo button.on[data-m=f]{background:#ff8fa3;border-color:#ff8fa3;box-shadow:0 0 12px rgba(255,79,140,.45)}
+.pf-carro{position:absolute;left:0;bottom:3%;width:52%;z-index:8;pointer-events:none;animation:pf-va 2.4s ease-in-out forwards;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55))}
+.pf-carro svg{display:block;width:100%}
+@keyframes pf-va{from{transform:translateX(-105%)}to{transform:translateX(200%)}}
+.pf-luce{animation:pf-luce .7s steps(2,jump-none) infinite;animation-delay:var(--d)}
+@keyframes pf-luce{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pf-luce{animation:none}}
+.chi,.dif{display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
+.chi-p{position:relative;width:min(100%,380px);min-height:340px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 12px;border-radius:12px;background:linear-gradient(#141d45,#0e1533);box-shadow:0 0 0 2px rgba(255,255,255,.1)}
 .chi-post{position:relative;width:100%;min-height:110px;padding:16px 16px 14px 34px;border-radius:10px;background:#fff8e8;color:#2a1d10;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center}
 .chi-v{position:absolute;left:8px;top:-4px;font:400 60px/1 Georgia,serif;color:#e5193c}
 .chi-testo{margin:0;font:600 16px/1.4 Archivo,sans-serif;overflow-wrap:anywhere;max-height:9.8em;overflow:hidden}
@@ -895,15 +918,6 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 .chi-o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chi-o .av{width:34px;height:34px;font-size:15px}
 .chi-o.ok{border-color:var(--menta);background:rgba(70,245,192,.16);box-shadow:0 0 0 2px var(--menta),0 0 14px rgba(70,245,192,.5)}
 .chi-o.no{border-color:#ff2040;background:rgba(255,32,64,.15);animation:scossa .3s}
-.ana-ind{margin:4px 0 0;min-height:1.3em;font:700 14px Archivo,sans-serif;color:var(--muto);text-align:center}
-.ana-slot{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:46px}
-.ana-slot span{width:30px;height:40px;border-radius:6px;border:2px dashed rgba(255,255,255,.25);display:grid;place-items:center;font:400 28px/1 "Bebas Neue",sans-serif;color:#fff}
-.ana-slot span.su{border-style:solid;border-color:var(--giallo);background:rgba(255,216,107,.12)}
-.ana-slot.ok span{border-color:var(--menta);background:rgba(70,245,192,.2);color:var(--menta)}.ana-slot.no{animation:scossa .35s}.ana-slot.no span{border-color:#ff2040;background:rgba(255,32,64,.15)}
-.ana-let{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:6px}
-.ana-l{width:44px;height:48px;border-radius:8px;border:0;background:linear-gradient(#ffe9a8,#f5c84c);color:#3a2600;font:400 30px/1 "Bebas Neue",sans-serif;box-shadow:0 4px 0 #b88a1c,0 6px 10px rgba(0,0,0,.35);cursor:pointer;transition:transform .08s,opacity .15s;touch-action:manipulation}
-.ana-l:active{transform:translateY(3px);box-shadow:0 1px 0 #b88a1c}.ana-l:disabled{opacity:.18;transform:scale(.9);box-shadow:none}
-.ana-az{display:flex;gap:8px;margin-top:auto}
 .dif-p{position:relative;display:flex;flex-direction:column;gap:6px;width:min(100%,360px,calc((88dvh - 250px) * .75))}
 .dif-p svg{display:block;width:100%;aspect-ratio:3/2;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.4);touch-action:manipulation;cursor:pointer}
 .dif-p.no{animation:scossa .25s}
@@ -4461,63 +4475,140 @@ GIOCHI_AVVENTO[8] = {
   }
 };
 
-// casella 9: "Anagrammi pippegosi" — le parole le sceglie l'amministratore nel Laboratorio (✏️ Parole) e arrivano mescolate con la loro impronta.
-// si toccano le lettere nell'ordine giusto; "Passo" = +20 secondi. Risultato = decimi + 200 per parola passata: vince chi ci mette meno. 2 minuti.
+// casella 9: "Il prato fiorito di Ema" (Ricky, 1/12/2026: al posto degli anagrammi, "prato fiorito" per Ema che fa i carri armati per lavoro) — campo minato
+// campo 8×10 con 12 mine; il primo tocco è sempre sicuro e il campo si crea DOPO, scelto in modo che si risolva ragionando (mai tirare a indovinare:
+// risolviPF prova a risolverlo con le regole semplici; in media servono 1-2 tentativi). Tocco = scopri, tieni premuto o tasto 🚩 = bandierina.
+// Mina pestata = BOOM e +10 secondi (non si perde). Risultato = decimi + 100 per mina (tetto 2500 come nel database); oltre 150 secondi = 0. Vince chi ci mette meno.
+const PF = { C: 8, R: 10, M: 12, MAX: 1500, MALUS: 100, TETTO: 2500 };
+PF.N = PF.C * PF.R;
+PF.V = Array.from({ length: PF.N }, (_, i) => { const r = Math.floor(i / PF.C), c = i % PF.C, v = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if ((dr || dc) && rr >= 0 && rr < PF.R && cc >= 0 && cc < PF.C) v.push(rr * PF.C + cc); } return v; });
+function risolviPF(mine, primo) {   // true se si risolve tutto partendo da "primo" senza mai tirare a indovinare
+  const { N, M, V } = PF, num = V.map(v => v.filter(j => mine.has(j)).length), ap = new Uint8Array(N), mi = new Uint8Array(N); let nm = 0, cambia = true;
+  const apri = i => { const st = [i]; while (st.length) { const k = st.pop(); if (ap[k] || mi[k]) continue; ap[k] = 1; cambia = true; if (!num[k]) V[k].forEach(j => { if (!ap[j]) st.push(j); }); } };
+  const segna = (U, m) => U.forEach(j => { if (m) { if (!mi[j]) { mi[j] = 1; nm++; cambia = true; } } else apri(j); });
+  apri(primo);
+  while (cambia) {
+    cambia = false; const vin = [];
+    for (let i = 0; i < N; i++) if (ap[i] && num[i]) { const U = V[i].filter(j => !ap[j] && !mi[j]); if (U.length) vin.push({ U, n: num[i] - V[i].filter(j => mi[j]).length }); }
+    for (const { U, n } of vin) { if (n === 0) segna(U, false); else if (n === U.length) segna(U, true); }
+    if (cambia) continue;
+    for (const x of vin) for (const y of vin) {   // se le caselle di x stanno tutte tra quelle di y, la differenza si capisce
+      if (x.U.length >= y.U.length || !x.U.every(j => y.U.includes(j))) continue;
+      const D = y.U.filter(j => !x.U.includes(j)), k = y.n - x.n; if (k === 0) segna(D, false); else if (k === D.length) segna(D, true);
+    }
+    if (cambia) continue;
+    const ig = []; for (let i = 0; i < N; i++) if (!ap[i] && !mi[i]) ig.push(i);
+    if (ig.length && (nm === M || M - nm === ig.length)) segna(ig, nm < M);
+  }
+  for (let i = 0; i < N; i++) if (!mine.has(i) && !ap[i]) return false;
+  return true;
+}
+function campoPF(primo) {   // le mine lontane dal primo tocco (lui e le 8 vicine sono sempre libere), finché il campo non si risolve ragionando
+  const no = new Set([primo, ...PF.V[primo]]), L = [...Array(PF.N).keys()].filter(i => !no.has(i));
+  let mine;
+  for (let k = 0; k < 3000; k++) { mescolaAvv(L); mine = new Set(L.slice(0, PF.M)); if (risolviPF(mine, primo)) break; }
+  return mine;
+}
+const MINA = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5v17M1.5 10h17M4 4l12 12M16 4L4 16" stroke="#111" stroke-width="2.3" stroke-linecap="round"/><circle cx="10" cy="10" r="5.8" fill="#111"/><circle cx="8.1" cy="8.1" r="1.7" fill="#fff" opacity=".85"/></svg>';
+function carroPF() {   // il carro armato di Natale di Ema (con la sua foto utente che spunta dalla torretta, se c'è)
+  const k = Object.keys(S.av || {}).find(x => { const c = chiaveNome(x); return c === 'ema' || c.startsWith('emanuel'); }), foto = k && okPath(S.av[k]) ? pub(S.av[k]) : null;
+  const luci = ['#ff3b3b', '#ffd23f', '#46f5c0', '#4cc9ff', '#ff4fa3', '#ff9a1f'];
+  return `<svg viewBox="0 -14 132 86" aria-label="Il carro armato di Ema">
+    <defs><clipPath id="pf-cl"><circle cx="56" cy="8" r="10"/></clipPath></defs>
+    <rect x="76" y="20" width="48" height="7" rx="2" fill="#4d5a30" stroke="#2f3a1c"/><rect x="112" y="18.5" width="5" height="10" rx="1" fill="#e5193c"/>
+    <path d="M112 18l-7-6 2 7zM117 18l7-6-2 7z" fill="#e5193c"/>
+    ${foto ? `<circle cx="56" cy="8" r="11" fill="#fff"/><image href="${esc(foto)}" x="46" y="-2" width="20" height="20" clip-path="url(#pf-cl)" preserveAspectRatio="xMidYMid slice"/>`
+      : '<circle cx="56" cy="8" r="9" fill="#f1c9a0"/><circle cx="53" cy="7" r="1.2" fill="#222"/><circle cx="59" cy="7" r="1.2" fill="#222"/><path d="M53 11q3 2.5 6 0" stroke="#222" stroke-width="1.2" fill="none"/>'}
+    ${CAPPELLO.replace('class="cappello"', 'x="40" y="-16" width="30" height="21"')}
+    <path d="M30 34Q33 16 56 16Q79 16 82 34Z" fill="#6d7f45" stroke="#3c4726" stroke-width="1.5"/>
+    <path d="M4 48L16 34H114L126 48Z" fill="#5b6b3a" stroke="#3c4726" stroke-width="1.5"/>
+    <path d="M14 39Q40 45 65 39T116 39" stroke="#1f2a12" stroke-width=".8" fill="none"/>
+    ${[20, 31, 42, 53, 64, 75, 86, 97, 108].map((x, i) => `<circle class="pf-luce" style="--d:${(i % 3) * .2}s" cx="${x}" cy="${41 - Math.sin(i * 1.1) * 1.5}" r="2.3" fill="${luci[i % luci.length]}"/>`).join('')}
+    <rect x="8" y="48" width="114" height="20" rx="10" fill="#2b2f24"/>
+    ${[22, 39, 56, 73, 90, 107].map(x => `<circle cx="${x}" cy="58" r="6.5" fill="#6b6f62" stroke="#1d2018" stroke-width="2"/>`).join('')}</svg>`;
+}
 GIOCHI_AVVENTO[9] = {
-  nome: 'Anagrammi pippegosi 🔤',
-  regole: 'Le lettere di <b>5 parole del gruppo</b> sono tutte mescolate: <b>toccale nell\'ordine giusto</b> per ricomporre ogni parola. Se una proprio non ti viene puoi <b>passare</b> (+20 secondi). Vince chi ci mette meno. Hai 2 minuti.',
+  nome: 'Il prato fiorito di Ema 🌼',
+  regole: 'Il campo prove è sotto la neve: scopri le caselle senza pestare le <b>12 mine</b>. Il numero dice quante mine ci sono intorno. Tieni premuto per la bandierina 🚩. Mina pestata = <b>+10 secondi</b>. Vince chi ci mette meno.',
   unita: ['decimo', 'decimi'], formato: memoTempo,
   gioca(box, fine) {
-    box.innerHTML = '<div class="loading">Mescolo le lettere</div>';
-    rpc('avvento_parole', { p_name: S.me, p_giorno: 9 }).then(r => {
-      const P = r.parole || [], sale = r.sale || '', suoni = suoniAvv(), MAX = 1200, MALUS = 200;
-      if (!P.length) return fermaAvv(box, 'Le parole di oggi non sono pronte.', () => fine(0));
-      box.innerHTML = `<div class="ana"><div class="acc-top"><span>Parola <b class="ana-q">1/${P.length}</b></span><span>Passate <b class="ana-s">0</b></span><span>⏱ <b class="ana-t">0,0</b></span></div>
-        <div class="ana-p"><p class="ana-ind"></p><div class="ana-slot"></div><div class="ana-let"></div>
-          <div class="ana-az"><button class="btn ghost xs" id="ana-del">⌫ Cancella</button><button class="btn ghost xs" id="ana-pass">Passo (+20 s)</button></div><div class="acc-cd"></div></div>
-        <div class="cam-bar"><i></i></div></div>`;
-      const $$ = c => box.querySelector(c), slot = $$('.ana-slot'), let_ = $$('.ana-let'), ind = $$('.ana-ind'), qEl = $$('.ana-q'), sEl = $$('.ana-s'), tEl = $$('.ana-t'), bar = $$('.cam-bar i'), cd = $$('.acc-cd');
-      let i = 0, presi = [], passate = 0, t0 = 0, finito = false, fermo = true;
-      const decimi = () => Math.max(1, Math.round((performance.now() - t0) / 100));
-      const mostraSlot = (cls = '') => {
-        const w = P[i], L = [...w.lettere];
-        slot.className = 'ana-slot ' + cls;
-        slot.innerHTML = Array.from({ length: w.n }, (_, k) => `<span class="${presi[k] != null ? 'su' : ''}">${presi[k] != null ? L[presi[k]] : ''}</span>`).join('');
-        let_.querySelectorAll('.ana-l').forEach(b => b.disabled = presi.includes(+b.dataset.k));
-      };
-      const parola = () => {
-        const w = P[i]; presi = []; fermo = false; qEl.textContent = `${i + 1}/${P.length}`;
-        ind.innerHTML = w.indizio ? `💡 ${esc(w.indizio)}` : `${w.n} lettere`;
-        let_.innerHTML = [...w.lettere].map((c, k) => `<button class="ana-l" data-k="${k}">${esc(c)}</button>`).join('');
-        let_.querySelectorAll('.ana-l').forEach(b => b.addEventListener('click', () => tocca(+b.dataset.k)));
-        mostraSlot();
-      };
-      const avanti = () => { if (++i < P.length) parola(); else chiudi(); };
-      const tocca = async k => {
-        if (fermo || finito || presi.includes(k)) return;
-        presi.push(k); suoni.tono(520 + presi.length * 40, 'triangle', .06, .08); mostraSlot();
-        if (presi.length < P[i].n) return;
-        fermo = true; const w = P[i], prova = presi.map(x => w.lettere[x]).join('');
-        if (await sha256hex(sale + prova) === w.h) { mostraSlot('ok'); suoni.tono(880, 'sine', .15, .2, 0, 1320); vibra(15); setTimeout(() => { if (!finito) avanti(); }, 650); }
-        else { mostraSlot('no'); suoni.tono(170, 'square', .22, .1); vibra([30, 30, 30]); setTimeout(() => { if (finito) return; presi = []; fermo = false; mostraSlot(); }, 550); }
-      };
-      $$('#ana-del').onclick = () => { if (fermo || finito || !presi.length) return; presi.pop(); mostraSlot(); };
-      $$('#ana-pass').onclick = () => { if (fermo || finito) return; passate++; sEl.textContent = passate; scrittaAvv($$('.ana-p'), 50, 30, '+20 s', 'meno'); suoni.tono(260, 'sine', .15, .1, 0, 180); avanti(); };
-      const chiudi = scaduto => {
-        if (finito) return; finito = true; fermo = true;
-        const resto = scaduto ? P.length - i : 0, ris = Math.min(decimi(), MAX) + MALUS * (passate + resto);
-        cd.innerHTML = `${scaduto ? 'TEMPO!' : 'FATTO!'}<small>${memoTempo(ris)}${passate + resto ? ` · ${passate + resto} ${passate + resto === 1 ? 'passata' : 'passate'}` : ''}</small>`; cd.classList.add('on');
-        setTimeout(() => fine(ris), 1300);
-      };
-      const giro = () => {
-        if (!box.isConnected || finito) return;
-        const t = decimi(); tEl.textContent = ((t + MALUS * passate) / 10).toFixed(1).replace('.', ','); bar.style.width = Math.max(0, 100 - t / MAX * 100) + '%';
-        if (t >= MAX) return chiudi(true);
-        requestAnimationFrame(giro);
-      };
-      requestAnimationFrame(() => box.querySelector('.ana').scrollIntoView({ block: 'nearest' }));
-      contoAvv(box, cd, () => { t0 = performance.now(); parola(); requestAnimationFrame(giro); });
-    }).catch(e => fermaAvv(box, esc(msg(e)), () => fine(0)));
+    const { C, R, M, N, V, MAX, MALUS, TETTO } = PF, suoni = suoniAvv(), SICURE = N - M;
+    box.innerHTML = `<div class="pf"><div class="acc-top"><span>Mine <b class="pf-m">${M}</b></span><span>BOOM <b class="pf-b">0</b></span><span>⏱ <b class="pf-t">0,0</b></span></div>
+      <div class="pf-p">${Array.from({ length: N }, (_, i) => `<button class="pf-c${(Math.floor(i / C) + i % C) % 2 ? ' b' : ''}" data-i="${i}" aria-label="Casella ${i + 1}" disabled></button>`).join('')}<div class="acc-cd"></div></div>
+      <div class="pf-modo"><button data-m="s" class="on">⛏ Scopri</button><button data-m="f">🚩 Bandierina</button></div>
+      <div class="cam-bar"><i></i></div><p class="acc-aiuto">Tieni premuto una casella per la bandierina 🚩</p></div>`;
+    const $$ = c => box.querySelector(c), pan = $$('.pf-p'), celle = [...pan.querySelectorAll('.pf-c')], mEl = $$('.pf-m'), bEl = $$('.pf-b'), tEl = $$('.pf-t'), bar = $$('.cam-bar i'), cd = $$('.acc-cd');
+    const stato = new Uint8Array(N);   // 0 coperta, 1 scoperta, 2 bandierina, 3 mina pestata
+    let mine = null, num = null, aperte = 0, boom = 0, t0 = 0, finito = false, modo = 's', lungo = false, timer = 0;
+    const decimi = () => Math.max(1, Math.round((performance.now() - t0) / 100));
+    const fiore = () => Math.random() < .3 ? `<span class="pf-fi">${Math.random() < .5 ? '🌼' : '🌸'}</span>` : '';
+    const contaMine = () => { mEl.textContent = M - boom - [...stato].filter(x => x === 2).length; };
+    const disegna = i => {
+      const c = celle[i], b = (Math.floor(i / C) + i % C) % 2 ? ' b' : '';
+      if (stato[i] === 1) { c.className = `pf-c ap${b} n${num[i]}`; c.innerHTML = num[i] || fiore(); }
+      else if (stato[i] === 2) { c.className = `pf-c f${b}`; c.innerHTML = '🚩'; }
+      else if (stato[i] === 3) { c.className = 'pf-c boom'; c.innerHTML = MINA; }
+      else { c.className = 'pf-c' + b; c.innerHTML = ''; }
+    };
+    const bandierina = i => {
+      if (finito || stato[i] === 1 || stato[i] === 3) return;
+      stato[i] = stato[i] === 2 ? 0 : 2; disegna(i); contaMine(); suoni.tono(stato[i] ? 700 : 420, 'triangle', .06, .1); vibra(12);
+    };
+    const scopri = i => {
+      if (finito || stato[i] !== 0) return;
+      if (!mine) { mine = campoPF(i); num = V.map(v => v.filter(j => mine.has(j)).length); }
+      if (mine.has(i)) {   // BOOM: +10 secondi, ma si continua
+        stato[i] = 3; boom++; disegna(i); contaMine(); bEl.textContent = boom;
+        suoni.rumore(.5, 600, .45); suoni.tono(120, 'sawtooth', .4, .14, 0, 50); vibra([60, 40, 90]);
+        pan.classList.remove('no'); void pan.offsetWidth; pan.classList.add('no');
+        scrittaAvv(pan, (i % C + .5) * 100 / C, (Math.floor(i / C) + .2) * 100 / R, '+10 s', 'meno');
+        return;
+      }
+      const st = [i]; let n = 0;
+      while (st.length) { const k = st.pop(); if (stato[k] !== 0 || mine.has(k)) continue; stato[k] = 1; aperte++; n++; disegna(k); if (!num[k]) V[k].forEach(j => { if (stato[j] === 0) st.push(j); }); }
+      suoni.tono(n > 1 ? 520 : 600 + num[i] * 40, 'sine', .07, .12, 0, n > 1 ? 880 : undefined);
+      if (aperte === SICURE) vinto();
+    };
+    const vinto = () => {
+      finito = true; const ris = Math.min(TETTO, Math.min(decimi(), MAX) + MALUS * boom);
+      celle.forEach((c, i) => { c.disabled = true; if (mine.has(i) && stato[i] !== 3) { stato[i] = 2; disegna(i); } }); contaMine();
+      [523, 659, 784, 1047].forEach((f, k) => suoni.tono(f, 'triangle', .18, .16, k * .12));
+      const carro = document.createElement('div'); carro.className = 'pf-carro'; carro.innerHTML = carroPF(); pan.appendChild(carro);
+      setTimeout(() => suoni.rumore(1.4, 180, .35), 150);
+      setTimeout(() => { cd.innerHTML = `SMINATO!<small>${memoTempo(ris)}${boom ? ` · ${boom} ${boom === 1 ? 'mina pestata' : 'mine pestate'}` : ''}</small>`; cd.classList.add('on'); }, 2100);
+      setTimeout(() => fine(ris), 3400);
+    };
+    const scaduto = () => {
+      finito = true;
+      celle.forEach((c, i) => { c.disabled = true; if (mine && mine.has(i) && stato[i] === 0) { c.className = 'pf-c mina'; c.innerHTML = MINA; } });
+      cd.innerHTML = 'TEMPO SCADUTO<small>oltre 150 secondi: niente punti</small>'; cd.classList.add('on'); setTimeout(() => fine(0), 2200);
+    };
+    pan.addEventListener('contextmenu', e => e.preventDefault());
+    pan.addEventListener('pointerdown', e => {
+      const c = e.target.closest('.pf-c'); if (!c || !t0 || finito) return;
+      lungo = false; clearTimeout(timer);
+      timer = setTimeout(() => { lungo = true; bandierina(+c.dataset.i); }, 380);   // tieni premuto = bandierina
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => pan.addEventListener(ev, () => clearTimeout(timer)));
+    pan.addEventListener('click', e => {
+      const c = e.target.closest('.pf-c'); if (!c || !t0 || finito) return;
+      if (lungo) { lungo = false; return; }
+      const i = +c.dataset.i;
+      if (modo === 'f' || stato[i] === 2) { if (modo === 'f') bandierina(i); return; }
+      scopri(i);
+    });
+    box.querySelectorAll('.pf-modo button').forEach(b => b.addEventListener('click', () => {
+      modo = b.dataset.m; box.querySelectorAll('.pf-modo button').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    const giro = () => {
+      if (!box.isConnected || finito) return;
+      const t = decimi(); tEl.textContent = ((t + MALUS * boom) / 10).toFixed(1).replace('.', ','); bar.style.width = Math.max(0, 100 - t / MAX * 100) + '%';
+      if (t >= MAX) return scaduto();
+      requestAnimationFrame(giro);
+    };
+    pan.campo = () => mine ? { mine: [...mine], stato: [...stato] } : null;   // per i test automatici
+    requestAnimationFrame(() => box.querySelector('.pf').scrollIntoView({ block: 'nearest' }));
+    contoAvv(box, cd, () => { celle.forEach(c => c.disabled = false); t0 = performance.now(); requestAnimationFrame(giro); });
   }
 };
 
@@ -4604,8 +4695,9 @@ GIOCHI_AVVENTO[10] = {
   }
 };
 
-// Laboratorio: le parole segrete delle caselle che le usano (per ora la 9, gli anagrammi), con le parole più usate nel gruppo
-const PAROLE_AVV = [9];
+// Laboratorio: le parole segrete delle caselle che le usano, con le parole più usate nel gruppo. Dal 1/12/2026 nessuna
+// (la 9 era gli anagrammi, ora è il prato fiorito di Ema): l'editor resta pronto per un eventuale cruciverba.
+const PAROLE_AVV = [];
 function paroleLab(n) {
   sheet(`<form class="par-f" novalidate><h3>✏️ Parole della casella ${n}</h3>
     <p class="hint">Gli altri le vedranno solo il ${n} dicembre, mescolate. Da 3 a 12 lettere, senza spazi (gli accenti si tolgono da soli). L'indizio è facoltativo.</p>
@@ -5206,7 +5298,7 @@ const ISTRUZIONI_AVV = {
   6: { passi: ['Un regalo scorre avanti e indietro sopra la pila.', '<b>Tocca lo schermo</b> per farlo cadere: il pezzo che sporge si taglia via e il regalo dopo è più piccolo.', 'Preciso = "Perfetto! ✨" e resta intero. Se lo manchi del tutto la torre crolla e il gioco finisce.'], durata: '25 secondi', vince: 'Vince la torre <b>più alta</b> (più regali).' },
   7: { passi: ['La faccia di un amico col cappello scorre avanti e indietro.', '<b>Tocca lo schermo</b>: la palla di neve parte dritta verso il centro. Tira un attimo prima che la faccia passi lì!', 'Una palla alla volta. A ogni centro arriva un altro amico, più veloce.'], durata: '15 secondi', vince: 'Vince chi fa <b>più centri</b>.' },
   8: { passi: ['Compare un <b>post vero</b> del gruppo (mai uno dei tuoi).', 'Tocca <b>chi l\'ha scritto</b> tra i 4 nomi: giusta = verde, sbagliata = rossa.', 'Sono 5 post, uno dopo l\'altro.'], durata: 'al massimo 90 secondi', vince: PIU_GIUSTE },
-  9: { passi: ['Le lettere di una parola del gruppo sono tutte mescolate (a volte c\'è un indizio 💡).', 'Toccale <b>nell\'ordine giusto</b>; ⌫ cancella l\'ultima. Se la parola è sbagliata si ricomincia.', 'Sono 5 parole. Se una proprio non ti viene: <b>Passo</b>, ma prendi +20 secondi.'], durata: 'al massimo 2 minuti', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +20 secondi delle parole passate.' },
+  9: { passi: ['Il campo prove di Ema è coperto di neve: sotto ogni casella c\'è un pezzo di <b>prato fiorito</b> 🌼 oppure una delle <b>12 mine</b> 💣. Il primo tocco è sempre sicuro.', 'Il numero in una casella dice <b>quante mine ci sono intorno</b> (nelle 8 caselle vicine): usalo per capire dove sono. Non serve mai tirare a indovinare.', 'Tocca per <b>scoprire</b> una casella. Per mettere una <b>bandierina</b> 🚩 su una mina tieni premuto (oppure usa il tasto 🚩 Bandierina).', 'Scopri tutte le caselle senza mine. Se ne pesti una non perdi: BOOM 💥 e <b>+10 secondi</b>.'], durata: 'al massimo 2 minuti e mezzo', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +10 secondi delle mine pestate. Oltre i 150 secondi non vale.' },
   10: { passi: ['Due salotti di Natale quasi uguali, uno sopra l\'altro.', 'Trova le <b>5 differenze</b> e toccale (sopra o sotto, è uguale).', 'Ogni tocco a vuoto costa <b>+3 secondi</b>.'], durata: 'al massimo 90 secondi', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +3 secondi degli errori. Se scade il tempo, +30 secondi per ogni differenza non trovata.' },
   11: { passi: ['La foto profilo di un amico è tagliata in <b>9 pezzi</b> mescolati.', 'Tocca un pezzo e poi un altro: <b>si scambiano</b>. Quelli al posto giusto si colorano di verde.', 'Rimetti a posto la faccia: alla fine scopri chi era!'], durata: 'al massimo 2 minuti', vince: 'Vince chi ci mette <b>meno tempo</b>. Oltre i 2 minuti non vale.' },
   12: { passi: ['Lo schermo è <b>rosso</b>: aspetta…', 'Quando diventa <b>verde</b> con CIN CIN! 🥂 tocca il più in fretta che puoi.', 'Si fa <b>5 volte</b>. Se tocchi quando è ancora rosso: falsa partenza, +0,5 secondi e si rifà.'], durata: 'una ventina di secondi', vince: 'Vince chi ha i <b>riflessi più rapidi</b> (la media più bassa, con le false partenze).' },
@@ -5228,7 +5320,7 @@ const STORIE_AVV = {
   6: `Quest'anno il gruppo ha esagerato: i regali sono così tanti che sotto l'albero <b>non c'è più posto</b>. 🎁 L'unica soluzione è impilarli uno sopra l'altro, in una torre altissima. Mano ferma e occhio preciso: <b>se la torre crolla</b>, addio regali!`,
   7: `Miracolo: a La Spezia <b>nevica</b>! ❄️ Il gruppo corre fuori e in un attimo scoppia la guerra a palle di neve. Gli amici però non stanno fermi un secondo e scappano avanti e indietro… prendi bene la mira e <b>colpiscili in pieno</b>! ☃️`,
   8: `Babbo Natale ha letto tutte le Novità del sito per decidere chi è stato buono e chi no. 📜 Peccato che abbia mescolato i fogli e ora <b>non si ricorda più chi ha scritto cosa</b>! Aiutalo tu: leggi ogni post e indovina l'autore, prima che nella lista dei cattivi finisca qualcuno che non c'entra niente. 😇😈`,
-  9: `Gli elfi avevano preparato le scritte per gli addobbi, ma sono dei gran pasticcioni: hanno fatto cadere la scatola e <b>tutte le lettere si sono mescolate</b>! 🔤 Rimettile in ordine e ricomponi le parole… e non sono parole a caso: nel gruppo le conosciamo bene. 😏`,
+  9: `Ema costruisce carri armati per lavoro e per Natale si è superato: un carro tutto addobbato, con le lucine sul cannone 🎄, per portare i regali a tutto il gruppo. Prima però va collaudato sul campo prove dietro la fabbrica: un bel <b>prato fiorito</b>, adesso tutto coperto di neve… peccato che qualcuno, di nascosto, ci abbia seppellito <b>12 mine</b>! 💣 Ema ti passa il metal detector: trova le mine e apri la strada al carro, <b>più in fretta che puoi</b>!`,
   10: `Il salotto è addobbato alla perfezione: albero, calze, candele, perfino il gatto in posa. 🎄 Ma stanotte è passato un <b>elfo dispettoso</b> e ha cambiato <b>5 cose</b> di nascosto… Confronta i due disegni e scopri cosa ha combinato!`,
   11: `Sul mobile c'era la foto incorniciata di uno di noi, ma durante la festa qualcuno ci è finito addosso e… <b>crash!</b> 💥 Ora la foto è in 9 pezzi tutti mescolati. Rimettila insieme prima che il padrone di casa se ne accorga, e scopri <b>chi c'era nella foto</b>! 🧩`,
   12: `Cena di Natale del gruppo: tavola apparecchiata, bicchieri pieni e tutti in attesa del brindisi. 🥂 La regola la conoscete: <b>chi alza il bicchiere per ultimo paga il prossimo giro!</b> Però guai a partire prima del «Cin cin»… Pronto?`,
