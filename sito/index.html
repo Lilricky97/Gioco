@@ -906,6 +906,20 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 @keyframes pf-va{from{transform:translateX(-105%)}to{transform:translateX(200%)}}
 .pf-luce{animation:pf-luce .7s steps(2,jump-none) infinite;animation-delay:var(--d)}
 @keyframes pf-luce{50%{opacity:.25}}
+.pf-sparo{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 80% 62%,rgba(255,140,40,.35),rgba(10,15,36,.6) 70%);animation:pf-sp 1.65s forwards}
+@keyframes pf-sp{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0}}
+.pf-sp-c{position:absolute;left:-2%;bottom:14%;width:70%;animation:pf-sp-in .35s ease-out both,pf-rinc .22s .5s ease-out;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.pf-sp-c svg{display:block;width:100%;overflow:visible}
+@keyframes pf-sp-in{from{transform:translateX(-100%)}}
+@keyframes pf-rinc{40%{transform:translateX(-6%)}}
+.pf-lampo{opacity:0;transform-box:fill-box;transform-origin:left center;animation:pf-lampo .28s .5s ease-out}
+@keyframes pf-lampo{0%{opacity:1;transform:scale(.3)}60%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(1)}}
+.pf-proj{opacity:0;animation:pf-proj .26s .5s linear}
+@keyframes pf-proj{0%{opacity:1;transform:translateX(0)}100%{opacity:1;transform:translateX(62px)}}
+.pf-scoppio{position:absolute;left:84%;bottom:30%;font-size:76px;line-height:1;opacity:0;transform:translate(-50%,50%);animation:pf-scop .7s .76s ease-out forwards}
+@keyframes pf-scop{0%{opacity:1;transform:translate(-50%,50%) scale(.2)}45%{opacity:1;transform:translate(-50%,50%) scale(1.45)}100%{opacity:0;transform:translate(-50%,50%) scale(1.1)}}
+.pf-sp-t{position:absolute;top:9%;left:0;right:0;text-align:center;font:400 72px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;color:#ffd23f;text-shadow:0 0 18px #ff2040,0 4px 0 #8a0d22;opacity:0;animation:pf-sp-t .5s .74s ease-out forwards}
+@keyframes pf-sp-t{0%{opacity:1;transform:scale(.4) rotate(-8deg)}60%{opacity:1;transform:scale(1.2) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}
 @media (prefers-reduced-motion:reduce){.pf-luce{animation:none}}
 .chi,.dif{display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
 .chi-p{position:relative;width:min(100%,380px);min-height:340px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 12px;border-radius:12px;background:linear-gradient(#141d45,#0e1533);box-shadow:0 0 0 2px rgba(255,255,255,.1)}
@@ -4510,16 +4524,18 @@ function campoPF(primo) {   // le mine lontane dal primo tocco (lui e le 8 vicin
   return mine;
 }
 const MINA = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5v17M1.5 10h17M4 4l12 12M16 4L4 16" stroke="#111" stroke-width="2.3" stroke-linecap="round"/><circle cx="10" cy="10" r="5.8" fill="#111"/><circle cx="8.1" cy="8.1" r="1.7" fill="#fff" opacity=".85"/></svg>';
-function carroPF() {   // il carro armato di Natale di Ema (con la sua foto utente che spunta dalla torretta, se c'è)
+function carroPF(spara) {   // il carro armato di Natale di Ema (con la sua foto utente che spunta dalla torretta, se c'è); spara = quello della mina pestata
   const k = Object.keys(S.av || {}).find(x => { const c = chiaveNome(x); return c === 'ema' || c.startsWith('emanuel'); }), foto = k && okPath(S.av[k]) ? pub(S.av[k]) : null;
   const luci = ['#ff3b3b', '#ffd23f', '#46f5c0', '#4cc9ff', '#ff4fa3', '#ff9a1f'];
-  return `<svg viewBox="0 -14 132 86" aria-label="Il carro armato di Ema">
-    <defs><clipPath id="pf-cl"><circle cx="56" cy="8" r="10"/></clipPath></defs>
+  const [cy, r, id] = spara ? [2, 15, 'pf-cl2'] : [8, 10, 'pf-cl'];   // la testa (foto) più grande quando spara
+  return `<svg viewBox="${spara ? '0 -32 150 104' : '0 -14 132 86'}" aria-label="Il carro armato di Ema">
+    <defs><clipPath id="${id}"><circle cx="56" cy="${cy}" r="${r}"/></clipPath></defs>
+    ${spara ? '<circle class="pf-proj" cx="126" cy="23.5" r="3.2" fill="#1b1b1b"/><path class="pf-lampo" d="M123 23l9-10 2 7 13-4-8 9 11 4-12 2 4 10-10-7z" fill="#ffd23f" stroke="#ff7a1a" stroke-width="1.5" stroke-linejoin="round"/>' : ''}
     <rect x="76" y="20" width="48" height="7" rx="2" fill="#4d5a30" stroke="#2f3a1c"/><rect x="112" y="18.5" width="5" height="10" rx="1" fill="#e5193c"/>
     <path d="M112 18l-7-6 2 7zM117 18l7-6-2 7z" fill="#e5193c"/>
-    ${foto ? `<circle cx="56" cy="8" r="11" fill="#fff"/><image href="${esc(foto)}" x="46" y="-2" width="20" height="20" clip-path="url(#pf-cl)" preserveAspectRatio="xMidYMid slice"/>`
-      : '<circle cx="56" cy="8" r="9" fill="#f1c9a0"/><circle cx="53" cy="7" r="1.2" fill="#222"/><circle cx="59" cy="7" r="1.2" fill="#222"/><path d="M53 11q3 2.5 6 0" stroke="#222" stroke-width="1.2" fill="none"/>'}
-    ${CAPPELLO.replace('class="cappello"', 'x="40" y="-16" width="30" height="21"')}
+    ${foto ? `<circle cx="56" cy="${cy}" r="${r + 1.5}" fill="#fff"/><image href="${esc(foto)}" x="${56 - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`
+      : `<g transform="translate(56 ${cy}) scale(${r / 9}) translate(-56 -8)"><circle cx="56" cy="8" r="9" fill="#f1c9a0"/><circle cx="53" cy="7" r="1.2" fill="#222"/><circle cx="59" cy="7" r="1.2" fill="#222"/><path d="M53 11q3 2.5 6 0" stroke="#222" stroke-width="1.2" fill="none"/></g>`}
+    ${CAPPELLO.replace('class="cappello"', spara ? 'x="35" y="-31" width="42" height="29"' : 'x="40" y="-16" width="30" height="21"')}
     <path d="M30 34Q33 16 56 16Q79 16 82 34Z" fill="#6d7f45" stroke="#3c4726" stroke-width="1.5"/>
     <path d="M4 48L16 34H114L126 48Z" fill="#5b6b3a" stroke="#3c4726" stroke-width="1.5"/>
     <path d="M14 39Q40 45 65 39T116 39" stroke="#1f2a12" stroke-width=".8" fill="none"/>
@@ -4529,7 +4545,7 @@ function carroPF() {   // il carro armato di Natale di Ema (con la sua foto uten
 }
 GIOCHI_AVVENTO[9] = {
   nome: 'Il prato fiorito di Ema 🌼',
-  regole: 'Il campo prove è sotto la neve: scopri le caselle senza pestare le <b>12 mine</b>. Il numero dice quante mine ci sono intorno. Tieni premuto per la bandierina 🚩. Mina pestata = <b>+10 secondi</b>. Vince chi ci mette meno.',
+  regole: 'Il campo prove è sotto la neve: scopri le caselle senza pestare le <b>12 mine</b>. Il numero dice quante mine ci sono intorno. Tieni premuto per la bandierina 🚩. Mina pestata = arriva il carro di Ema che spara e <b>+10 secondi</b>. Vince chi ci mette meno.',
   unita: ['decimo', 'decimi'], formato: memoTempo,
   gioca(box, fine) {
     const { C, R, M, N, V, MAX, MALUS, TETTO } = PF, suoni = suoniAvv(), SICURE = N - M;
@@ -4559,9 +4575,15 @@ GIOCHI_AVVENTO[9] = {
       if (!mine) { mine = campoPF(i); num = V.map(v => v.filter(j => mine.has(j)).length); }
       if (mine.has(i)) {   // BOOM: +10 secondi, ma si continua
         stato[i] = 3; boom++; disegna(i); contaMine(); bEl.textContent = boom;
-        suoni.rumore(.5, 600, .45); suoni.tono(120, 'sawtooth', .4, .14, 0, 50); vibra([60, 40, 90]);
-        pan.classList.remove('no'); void pan.offsetWidth; pan.classList.add('no');
+        suoni.tono(300, 'square', .08, .12, 0, 150); vibra(30);
         scrittaAvv(pan, (i % C + .5) * 100 / C, (Math.floor(i / C) + .2) * 100 / R, '+10 s', 'meno');
+        // Ricky: "se prendi la bomba voglio che esca la foto di Ema con un carro armato che spara" (si può continuare a giocare intanto)
+        const vecchio = pan.querySelector('.pf-sparo'); if (vecchio) vecchio.remove();
+        const sp = document.createElement('div'); sp.className = 'pf-sparo';
+        sp.innerHTML = `<div class="pf-sp-c">${carroPF(true)}</div><div class="pf-scoppio">💥</div><div class="pf-sp-t">BOOM!</div>`; pan.appendChild(sp);
+        setTimeout(() => { if (box.isConnected) { suoni.rumore(.25, 2600, .35); suoni.tono(95, 'sawtooth', .22, .2, 0, 40); } }, 500);   // il colpo di cannone
+        setTimeout(() => { if (!box.isConnected) return; suoni.rumore(.7, 500, .5); vibra([60, 40, 90]); pan.classList.remove('no'); void pan.offsetWidth; pan.classList.add('no'); }, 760);
+        setTimeout(() => sp.remove(), 1650);
         return;
       }
       const st = [i]; let n = 0;
@@ -5298,7 +5320,7 @@ const ISTRUZIONI_AVV = {
   6: { passi: ['Un regalo scorre avanti e indietro sopra la pila.', '<b>Tocca lo schermo</b> per farlo cadere: il pezzo che sporge si taglia via e il regalo dopo è più piccolo.', 'Preciso = "Perfetto! ✨" e resta intero. Se lo manchi del tutto la torre crolla e il gioco finisce.'], durata: '25 secondi', vince: 'Vince la torre <b>più alta</b> (più regali).' },
   7: { passi: ['La faccia di un amico col cappello scorre avanti e indietro.', '<b>Tocca lo schermo</b>: la palla di neve parte dritta verso il centro. Tira un attimo prima che la faccia passi lì!', 'Una palla alla volta. A ogni centro arriva un altro amico, più veloce.'], durata: '15 secondi', vince: 'Vince chi fa <b>più centri</b>.' },
   8: { passi: ['Compare un <b>post vero</b> del gruppo (mai uno dei tuoi).', 'Tocca <b>chi l\'ha scritto</b> tra i 4 nomi: giusta = verde, sbagliata = rossa.', 'Sono 5 post, uno dopo l\'altro.'], durata: 'al massimo 90 secondi', vince: PIU_GIUSTE },
-  9: { passi: ['Il campo prove di Ema è coperto di neve: sotto ogni casella c\'è un pezzo di <b>prato fiorito</b> 🌼 oppure una delle <b>12 mine</b> 💣. Il primo tocco è sempre sicuro.', 'Il numero in una casella dice <b>quante mine ci sono intorno</b> (nelle 8 caselle vicine): usalo per capire dove sono. Non serve mai tirare a indovinare.', 'Tocca per <b>scoprire</b> una casella. Per mettere una <b>bandierina</b> 🚩 su una mina tieni premuto (oppure usa il tasto 🚩 Bandierina).', 'Scopri tutte le caselle senza mine. Se ne pesti una non perdi: BOOM 💥 e <b>+10 secondi</b>.'], durata: 'al massimo 2 minuti e mezzo', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +10 secondi delle mine pestate. Oltre i 150 secondi non vale.' },
+  9: { passi: ['Il campo prove di Ema è coperto di neve: sotto ogni casella c\'è un pezzo di <b>prato fiorito</b> 🌼 oppure una delle <b>12 mine</b> 💣. Il primo tocco è sempre sicuro.', 'Il numero in una casella dice <b>quante mine ci sono intorno</b> (nelle 8 caselle vicine): usalo per capire dove sono. Non serve mai tirare a indovinare.', 'Tocca per <b>scoprire</b> una casella. Per mettere una <b>bandierina</b> 🚩 su una mina tieni premuto (oppure usa il tasto 🚩 Bandierina).', 'Scopri tutte le caselle senza mine. Se ne pesti una non perdi: arriva il carro armato di Ema che spara, BOOM 💥 e <b>+10 secondi</b>.'], durata: 'al massimo 2 minuti e mezzo', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +10 secondi delle mine pestate. Oltre i 150 secondi non vale.' },
   10: { passi: ['Due salotti di Natale quasi uguali, uno sopra l\'altro.', 'Trova le <b>5 differenze</b> e toccale (sopra o sotto, è uguale).', 'Ogni tocco a vuoto costa <b>+3 secondi</b>.'], durata: 'al massimo 90 secondi', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +3 secondi degli errori. Se scade il tempo, +30 secondi per ogni differenza non trovata.' },
   11: { passi: ['La foto profilo di un amico è tagliata in <b>9 pezzi</b> mescolati.', 'Tocca un pezzo e poi un altro: <b>si scambiano</b>. Quelli al posto giusto si colorano di verde.', 'Rimetti a posto la faccia: alla fine scopri chi era!'], durata: 'al massimo 2 minuti', vince: 'Vince chi ci mette <b>meno tempo</b>. Oltre i 2 minuti non vale.' },
   12: { passi: ['Lo schermo è <b>rosso</b>: aspetta…', 'Quando diventa <b>verde</b> con CIN CIN! 🥂 tocca il più in fretta che puoi.', 'Si fa <b>5 volte</b>. Se tocchi quando è ancora rosso: falsa partenza, +0,5 secondi e si rifà.'], durata: 'una ventina di secondi', vince: 'Vince chi ha i <b>riflessi più rapidi</b> (la media più bassa, con le false partenze).' },
@@ -5320,7 +5342,7 @@ const STORIE_AVV = {
   6: `Quest'anno il gruppo ha esagerato: i regali sono così tanti che sotto l'albero <b>non c'è più posto</b>. 🎁 L'unica soluzione è impilarli uno sopra l'altro, in una torre altissima. Mano ferma e occhio preciso: <b>se la torre crolla</b>, addio regali!`,
   7: `Miracolo: a La Spezia <b>nevica</b>! ❄️ Il gruppo corre fuori e in un attimo scoppia la guerra a palle di neve. Gli amici però non stanno fermi un secondo e scappano avanti e indietro… prendi bene la mira e <b>colpiscili in pieno</b>! ☃️`,
   8: `Babbo Natale ha letto tutte le Novità del sito per decidere chi è stato buono e chi no. 📜 Peccato che abbia mescolato i fogli e ora <b>non si ricorda più chi ha scritto cosa</b>! Aiutalo tu: leggi ogni post e indovina l'autore, prima che nella lista dei cattivi finisca qualcuno che non c'entra niente. 😇😈`,
-  9: `Ema costruisce carri armati per lavoro e per Natale si è superato: un carro tutto addobbato, con le lucine sul cannone 🎄, per portare i regali a tutto il gruppo. Prima però va collaudato sul campo prove dietro la fabbrica: un bel <b>prato fiorito</b>, adesso tutto coperto di neve… peccato che qualcuno, di nascosto, ci abbia seppellito <b>12 mine</b>! 💣 Ema ti passa il metal detector: trova le mine e apri la strada al carro, <b>più in fretta che puoi</b>!`,
+  9: `Ema costruisce carri armati per lavoro e per Natale ha fatto un capolavoro: un carro tutto addobbato, con le lucine sul cannone 🎄, per portare i regali a tutto il gruppo. Prima però va collaudato sul campo prove dietro la fabbrica: un bel <b>prato fiorito</b>, adesso tutto coperto di neve… peccato che qualcuno, di nascosto, ci abbia seppellito <b>12 mine</b>! 💣 Ema ti passa il metal detector: trova le mine e apri la strada al carro, <b>più in fretta che puoi</b>!`,
   10: `Il salotto è addobbato alla perfezione: albero, calze, candele, perfino il gatto in posa. 🎄 Ma stanotte è passato un <b>elfo dispettoso</b> e ha cambiato <b>5 cose</b> di nascosto… Confronta i due disegni e scopri cosa ha combinato!`,
   11: `Sul mobile c'era la foto incorniciata di uno di noi, ma durante la festa qualcuno ci è finito addosso e… <b>crash!</b> 💥 Ora la foto è in 9 pezzi tutti mescolati. Rimettila insieme prima che il padrone di casa se ne accorga, e scopri <b>chi c'era nella foto</b>! 🧩`,
   12: `Cena di Natale del gruppo: tavola apparecchiata, bicchieri pieni e tutti in attesa del brindisi. 🥂 La regola la conoscete: <b>chi alza il bicchiere per ultimo paga il prossimo giro!</b> Però guai a partire prima del «Cin cin»… Pronto?`,

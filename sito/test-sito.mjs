@@ -925,7 +925,7 @@ await ricky.click('.pf-c[data-i="44"]'); await ricky.waitForFunction(() => docum
   { const r = await ricky.locator(`.pf-c[data-i="${c.mine[1]}"]`).boundingBox(); await ricky.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await ricky.mouse.down(); await ricky.waitForTimeout(550); await ricky.mouse.up() }
   ok(await ricky.locator('.pf-c.f').count() === 2 && await ricky.textContent('.pf-m') === '10', 'Prato fiorito: bandierine col tasto 🚩 e tenendo premuto, il conto delle mine scende')
   await ricky.click(`.pf-c[data-i="${c.mine[2]}"]`)
-  ok(await ricky.waitForFunction(() => document.querySelector('.pf-c.boom') && document.querySelector('.pf-b').textContent === '1' && parseFloat(document.querySelector('.pf-t').textContent.replace(',', '.')) >= 10, null, { timeout: 3000 }).then(() => true, () => false), 'Prato fiorito: mina pestata = BOOM e +10 secondi, ma si continua')
+  ok(await ricky.waitForFunction(() => document.querySelector('.pf-c.boom') && document.querySelector('.pf-sparo .pf-sp-c svg') && document.querySelector('.pf-b').textContent === '1' && parseFloat(document.querySelector('.pf-t').textContent.replace(',', '.')) >= 10, null, { timeout: 3000 }).then(() => true, () => false), 'Prato fiorito: mina pestata = arriva il carro di Ema che spara, BOOM e +10 secondi, ma si continua')
   for (const i of libere) if (await ricky.evaluate(i => document.querySelector('.pf-p').campo().stato[i] === 0, i)) await ricky.click(`.pf-c[data-i="${i}"]`)
   await ricky.waitForSelector('.pf-carro')
   ok(await ricky.locator('.pf-c.f').count() === 11, 'Prato fiorito: campo sminato, le mine si segnano da sole e passa il carro armato di Ema') }
