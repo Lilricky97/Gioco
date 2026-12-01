@@ -914,21 +914,21 @@ ok(await ricky.locator('[data-parole]').count() === 0, 'Laboratorio: niente più
 await ricky.click('.lab-r:has(.lab-n:text-is("9")) [data-prova]'); await ricky.waitForSelector('#avv-via')
 ok((await ricky.textContent('.avv-storia')).includes('carri armati') && (await ricky.textContent('.avv-ist')).includes('+10 secondi'), 'casella 9: la storia di Ema e dei carri armati e le istruzioni del campo minato')
 await ricky.click('#avv-via'); await partito('.pf')
-ok(await ricky.locator('.pf-c').count() === 80 && await ricky.textContent('.pf-m') === '12', 'Prato fiorito: campo 8×10 sotto la neve, 12 mine')
-await ricky.click('.pf-c[data-i="44"]'); await ricky.waitForFunction(() => document.querySelector('.pf-p').campo())
+ok(await ricky.locator('.pf-c').count() === 48 && await ricky.textContent('.pf-m') === '7', 'Prato fiorito: campo 6×8 sotto la neve, 7 mine')
+await ricky.click('.pf-c[data-i="27"]'); await ricky.waitForFunction(() => document.querySelector('.pf-p').campo())
 { const c = await ricky.evaluate(() => document.querySelector('.pf-p').campo())
-  ok(!c.mine.includes(44) && c.stato[44] === 1 && await ricky.locator('.pf-c.ap').count() > 1, 'Prato fiorito: il primo tocco è sicuro e apre una zona')
+  ok(!c.mine.includes(27) && c.stato[27] === 1 && await ricky.locator('.pf-c.ap').count() > 1, 'Prato fiorito: il primo tocco è sicuro e apre una zona')
   const libere = c.stato.map((x, i) => i).filter(i => !c.mine.includes(i))
-  ok(await ricky.evaluate(([m, p]) => risolviPF(new Set(m), p), [c.mine, 44]), 'Prato fiorito: il campo si risolve ragionando, senza tirare a indovinare')
+  ok(await ricky.evaluate(([m, p]) => risolviPF(new Set(m), p), [c.mine, 27]), 'Prato fiorito: il campo si risolve ragionando, senza tirare a indovinare')
   // una bandierina col tasto 🚩 e una tenendo premuto
   await ricky.click('.pf-modo [data-m=f]'); await ricky.click(`.pf-c[data-i="${c.mine[0]}"]`); await ricky.click('.pf-modo [data-m=s]')
   { const r = await ricky.locator(`.pf-c[data-i="${c.mine[1]}"]`).boundingBox(); await ricky.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await ricky.mouse.down(); await ricky.waitForTimeout(550); await ricky.mouse.up() }
-  ok(await ricky.locator('.pf-c.f').count() === 2 && await ricky.textContent('.pf-m') === '10', 'Prato fiorito: bandierine col tasto 🚩 e tenendo premuto, il conto delle mine scende')
+  ok(await ricky.locator('.pf-c.f').count() === 2 && await ricky.textContent('.pf-m') === '5', 'Prato fiorito: bandierine col tasto 🚩 e tenendo premuto, il conto delle mine scende')
   await ricky.click(`.pf-c[data-i="${c.mine[2]}"]`)
   ok(await ricky.waitForFunction(() => document.querySelector('.pf-c.boom') && document.querySelector('.pf-sparo .pf-sp-c svg') && document.querySelector('.pf-b').textContent === '1' && parseFloat(document.querySelector('.pf-t').textContent.replace(',', '.')) >= 10, null, { timeout: 3000 }).then(() => true, () => false), 'Prato fiorito: mina pestata = arriva il carro di Ema che spara, BOOM e +10 secondi, ma si continua')
   for (const i of libere) if (await ricky.evaluate(i => document.querySelector('.pf-p').campo().stato[i] === 0, i)) await ricky.click(`.pf-c[data-i="${i}"]`)
   await ricky.waitForSelector('.pf-carro')
-  ok(await ricky.locator('.pf-c.f').count() === 11, 'Prato fiorito: campo sminato, le mine si segnano da sole e passa il carro armato di Ema') }
+  ok(await ricky.locator('.pf-c.f').count() === 6, 'Prato fiorito: campo sminato, le mine si segnano da sole e passa il carro armato di Ema') }
 const r9 = await risLab()
 ok(/^\d+,\d s$/.test(r9) && parseFloat(r9.replace(',', '.')) >= 10, `Il prato fiorito di Ema: sminato in ${r9} (con i 10 secondi della mina pestata)`)
 await ricky.click('.lab-r:has(.lab-n:text-is("10")) [data-prova]'); await ricky.waitForSelector('#avv-via'); await ricky.click('#avv-via'); await partito('.dif')
