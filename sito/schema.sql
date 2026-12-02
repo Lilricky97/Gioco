@@ -390,6 +390,10 @@ create or replace function _clean(t text, maxlen int) returns text
 language sql immutable as $$ select left(btrim(coalesce(t,'')), maxlen) $$;
 
 -- ---------- accesso e membri ----------
+-- data dell'ultimo aggiornamento del database (senza password: dice solo questa data). Serve a controllare da fuori che installa.sql sia stato ricopiato:
+-- aggiornarla ogni volta che cambia schema.sql
+create or replace function db_versione() returns text language sql immutable as $$ select '2026-12-02' $$;
+
 create or replace function check_pw(p_pw text) returns boolean
 language sql stable security definer set search_path = public, extensions as $$ select _ok(p_pw) $$;
 
@@ -2113,18 +2117,18 @@ language sql stable set search_path = public, extensions as $$ select (now() at 
 
 -- tetto di ogni giochino, contro i risultati impossibili (casella 1: 15 scatti al secondo per 10 secondi)
 create or replace function _avvento_max(p_giorno int) returns int
-language sql immutable as $$ select case p_giorno when 1 then 150 when 2 then 200 when 3 then 1500 when 4 then 4200 when 5 then 60 when 6 then 100 when 7 then 40 when 8 then 5999 when 9 then 2500 when 10 then 3500
-  when 11 then 1200 when 12 then 20000 when 13 then 5999 when 14 then 1500 when 15 then 150 when 16 then 60 when 17 then 310 when 18 then 5999 when 19 then 10999 else 100000 end $$;   -- 1: foto in 10 s · 2: passate sulla macchina in 10 s · 3: memory, decimi di secondo (max 150 s) · 4: transenne, decimi + 30 per tocco (max 120 s + 99 tocchi) · 5: facce acchiappate in 15 s · 6: regali sulla torre in 25 s · 7: centri con le palle di neve in 15 s · 8: risposte giuste × 1000 + bonus velocità · 9 e 10: decimi + penalità · 11: puzzle, decimi · 12: brindisi, millisecondi di 5 riflessi · 13, 18, 19: giuste × 1000 + bonus velocità · 14: metri in slitta · 15: regali presi · 16: campanelle in fila · 17: decimetri del tappo
+language sql immutable as $$ select case p_giorno when 1 then 150 when 2 then 200 when 3 then 1500 when 4 then 4200 when 5 then 60 when 6 then 100 when 7 then 40 when 8 then 40 when 9 then 2500 when 10 then 3500
+  when 11 then 1200 when 12 then 20000 when 13 then 5999 when 14 then 1500 when 15 then 150 when 16 then 60 when 17 then 310 when 18 then 5999 when 19 then 10999 else 100000 end $$;   -- 1: foto in 10 s · 2: passate sulla macchina in 10 s · 3: memory, decimi di secondo (max 150 s) · 4: transenne, decimi + 30 per tocco (max 120 s + 99 tocchi) · 5: facce acchiappate in 15 s · 6: regali sulla torre in 25 s · 7: centri con le palle di neve in 15 s · 8: zombi abbattuti in 10 s (dal 2/12/2026; prima "Chi l'ha scritto?") · 9: prato fiorito, decimi + 100 per mina · 10: decimi + penalità · 11: puzzle, decimi · 12: brindisi, millisecondi di 5 riflessi · 13, 18, 19: giuste × 1000 + bonus velocità · 14: metri in slitta · 15: regali presi · 16: campanelle in fila · 17: decimetri del tappo
 
 -- giochini dove vince chi fa MENO; 0 = non finito, niente punti
 --   casella 3, il memory: il tempo in decimi di secondo
 --   casella 4, le transenne della Nicole: decimi di secondo + 30 (= 3 secondi) per ogni tocco di un ostacolo
 create or replace function _avvento_asc(p_giorno int) returns boolean
-language sql immutable as $$ select p_giorno in (3, 4, 9, 10, 11, 12) $$;   -- 9: anagrammi, 10: trova le differenze (tempo + penalità)
+language sql immutable as $$ select p_giorno in (3, 4, 9, 10, 11, 12) $$;   -- 9: prato fiorito di Ema, 10: trova le differenze (tempo + penalità)
 -- il minimo credibile (memory: sotto i 3 secondi è impossibile girare 10 carte)
 create or replace function _avvento_min(p_giorno int) returns int
-language sql immutable as $$ select case p_giorno when 3 then 30 when 4 then 40 when 8 then 1000 when 9 then 30 when 10 then 40
-  when 11 then 30 when 12 then 500 when 13 then 1000 when 18 then 1000 when 19 then 1000 else 0 end $$;   -- 8: almeno una risposta giusta
+language sql immutable as $$ select case p_giorno when 3 then 30 when 4 then 40 when 9 then 30 when 10 then 40
+  when 11 then 30 when 12 then 500 when 13 then 1000 when 18 then 1000 when 19 then 1000 else 0 end $$;   -- 13, 18, 19: almeno una risposta giusta
 
 create or replace function _avvento_aperta(p_giorno int, p_name text) returns text
 language plpgsql stable security definer set search_path = public, extensions as $$

@@ -785,7 +785,7 @@ ok(true, 'l\'amministratore li toglie: tornano nelle Novità')
 // laboratorio dei giochi dell'avvento: solo per l'amministratore (Area amministratore sbloccata)
 await vai(ricky, 'avvento'); await ricky.waitForSelector('.lab-in')
 await ricky.click('.lab-in'); await ricky.waitForSelector('.lab-r')
-ok(await ricky.locator('.lab-r').count() === 19 && (await ricky.textContent('.avv-stato')).includes('19 su 19') && (await ricky.locator('.lab-r.pronto').count()) === 19 && (await ricky.textContent('.lab-r.pronto >> nth=7')).includes('scritto') && (await ricky.textContent('.lab-r.pronto >> nth=8')).includes('prato fiorito') && (await ricky.textContent('.lab-r.pronto >> nth=9')).includes('differenze') && (await ricky.textContent('.lab-r.pronto >> nth=3')).includes('transenne') && (await ricky.textContent('.lab-r.pronto >> nth=4')).includes('Pippegone') && (await ricky.textContent('.lab-r.pronto >> nth=5')).includes('torre') && (await ricky.textContent('.lab-r.pronto >> nth=6')).includes('Palla di neve') && (await ricky.textContent('.lab-r.pronto >> nth=0')).includes('Ema fotografa la Fra') && (await ricky.textContent('.lab-r.pronto >> nth=1')).includes('Cava') && (await ricky.textContent('.lab-r.pronto >> nth=2')).includes('Memory'), 'laboratorio: le 19 caselle, pronti i giochini 1 (Ema fotografa la Fra), 2 (il lavaggio del Cava), 3 (il memory), 4 (le transenne della Nicole), 5 (Acchiappa il Pippegone), 6 (la torre di regali), 7 (palla di neve in faccia), 8 (chi l\'ha scritto), 9 (il prato fiorito di Ema), 10 (trova le differenze) e i 9 nuovi fino al 19')
+ok(await ricky.locator('.lab-r').count() === 19 && (await ricky.textContent('.avv-stato')).includes('19 su 19') && (await ricky.locator('.lab-r.pronto').count()) === 19 && (await ricky.textContent('.lab-r.pronto >> nth=7')).includes('zombi') && (await ricky.textContent('.lab-r.pronto >> nth=8')).includes('prato fiorito') && (await ricky.textContent('.lab-r.pronto >> nth=9')).includes('differenze') && (await ricky.textContent('.lab-r.pronto >> nth=3')).includes('transenne') && (await ricky.textContent('.lab-r.pronto >> nth=4')).includes('Pippegone') && (await ricky.textContent('.lab-r.pronto >> nth=5')).includes('torre') && (await ricky.textContent('.lab-r.pronto >> nth=6')).includes('Palla di neve') && (await ricky.textContent('.lab-r.pronto >> nth=0')).includes('Ema fotografa la Fra') && (await ricky.textContent('.lab-r.pronto >> nth=1')).includes('Cava') && (await ricky.textContent('.lab-r.pronto >> nth=2')).includes('Memory'), 'laboratorio: le 19 caselle, pronti i giochini 1 (Ema fotografa la Fra), 2 (il lavaggio del Cava), 3 (il memory), 4 (le transenne della Nicole), 5 (Acchiappa il Pippegone), 6 (la torre di regali), 7 (palla di neve in faccia), 8 (Cocchi contro gli zombi), 9 (il prato fiorito di Ema), 10 (trova le differenze) e i 9 nuovi fino al 19')
 // prova del giochino 1 nel laboratorio (a novembre!): i risultati non si salvano
 await ricky.click('.lab-r:has(.lab-n:text-is("1")) [data-prova]'); await ricky.waitForSelector('#avv-via'); await ricky.click('#avv-via')
 await ricky.waitForSelector('.cam-scatta:not([disabled])', { timeout: 10000 }); await shot(ricky, '42-fotocamera')
@@ -897,18 +897,21 @@ const r7 = await risLab()
 ok(/^\d+ centr[oi]$/.test(r7) && parseInt(r7) >= 5, `Palla di neve in faccia: ${r7} in 15 secondi tirando al momento giusto`)
 // caselle 8, 9, 10 (Ricky, 22/11/2026): i post e le parole arrivano dal database dopo "Gioca", quindi si aspetta che il gioco parta davvero
 const partito = async sel => { await ricky.waitForSelector(sel, { timeout: 15000 }); await ricky.waitForFunction(() => !document.querySelector('.acc-cd.on'), null, { timeout: 10000 }) }
-for (const [pg, testo] of [[marco, 'Stasera tutti da me per la pizza, porto io la birra!'], [amici.Giulia.page, 'Chi viene a pattinare sul ghiaccio sabato?'], [amici.Sara.page, 'Ho fatto la torta di mele, chi la vuole assaggiare?'], [amici.Luca.page, 'Domenica partita a calcetto, mancano due persone']])
-  await pg.evaluate(t => rpc('post_add', { p_author: S.me, p_body: t, p_photos: [] }), testo)
-await ricky.click('.lab-r:has(.lab-n:text-is("8")) [data-prova]'); await ricky.waitForSelector('#avv-via'); await ricky.click('#avv-via'); await partito('.chi')
-const nQ = +(await ricky.textContent('.chi-q')).split('/')[1]
-for (let k = 0; k < nQ; k++) {
-  await ricky.waitForFunction(() => document.querySelector('.chi') && document.querySelector('.chi').giusta(), null, { timeout: 5000 })
-  const ok8 = await ricky.evaluate(sbaglia => { const g = document.querySelector('.chi').giusta(), b = [...document.querySelectorAll('.chi-o')].find(x => sbaglia ? x.dataset.n !== g : x.dataset.n === g); b.click(); return !sbaglia && !!b }, k === 1)
-  if (k === 1) { await ricky.waitForSelector('.chi-o.no'); ok(await ricky.locator('.chi-o.ok').count() === 1, 'Chi l\'ha scritto?: risposta sbagliata = rossa, e si illumina quella giusta') }
-  await ricky.waitForTimeout(950)
-}
+// casella 8 (Ricky, 2/12/2026): "Cocchi contro gli zombi" al posto di "Chi l'ha scritto?": un robot spara agli zombi per 10 secondi (pan.zombi() = dove sono)
+await ricky.click('.lab-r:has(.lab-n:text-is("8")) [data-prova]'); await ricky.waitForSelector('#avv-via')
+ok((await ricky.textContent('.avv-storia')).includes('Cocchi') && (await ricky.textContent('.avv-ist')).includes('10 secondi'), 'casella 8: la storia di Cocchi e degli zombi di Natale e le istruzioni')
+await ricky.click('#avv-via'); await partito('.zom')
+{ const r = await ricky.locator('.zom-p').boundingBox(); await ricky.mouse.click(r.x + r.width * .5, r.y + r.height * .12) }   // un colpo in cielo: non conta
+ok(await ricky.textContent('.zom-n') === '0', 'Cocchi contro gli zombi: un colpo a vuoto non conta')
+{ const t = Date.now(); let n = 0
+  while (Date.now() - t < 11000) {
+    const z = await ricky.evaluate(() => document.querySelector('.zom-p') && !document.querySelector('.acc-cd.on') ? document.querySelector('.zom-p').zombi() : null)
+    if (!z) break
+    if (z.length) { await ricky.mouse.click(z[0][0], z[0][1]); n++ }
+    await ricky.waitForTimeout(z.length ? 115 : 60)
+  } }
 const r8 = await risLab()
-ok(nQ >= 3 && new RegExp(`^${nQ - 1} giust[ae] · \\d+,\\d s$`).test(r8), `Chi l'ha scritto?: ${nQ} post veri del gruppo, ${r8}`)
+ok(/^\d+ zombi$/.test(r8) && parseInt(r8) >= 6 && parseInt(r8) <= 40, `Cocchi contro gli zombi: ${r8} abbattuti in 10 secondi dal robot`)
 // casella 9 (Ricky, 1/12/2026): "Il prato fiorito di Ema", campo minato al posto degli anagrammi. Il robot sa dove sono le mine (pan.campo())
 ok(await ricky.locator('[data-parole]').count() === 0, 'Laboratorio: niente più ✏️ Parole (la casella 9 non è più gli anagrammi)')
 await ricky.click('.lab-r:has(.lab-n:text-is("9")) [data-prova]'); await ricky.waitForSelector('#avv-via')

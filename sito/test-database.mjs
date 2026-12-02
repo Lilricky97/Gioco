@@ -29,6 +29,7 @@ const err = async (sql,p)=>{ try{ const r = await q(sql,p); const v = r[0] && Ob
 // password
 ok(await one('select check_pw($1)',[PW])===true,'password giusta')
 ok(await one('select check_pw($1)',['sbagliata'])===false,'password sbagliata rifiutata')
+{ await db.exec('set role anon'); let v = null; try { v = (await db.query('select db_versione() as v')).rows[0].v } finally { await db.exec('reset role') } ok(/^\d{4}-\d\d-\d\d$/.test(v),'db_versione(): la data dell\'aggiornamento si legge anche senza password ('+v+')') }
 ok((await err('select feed($1)',['x']))?.includes('PASSWORD_ERRATA'),'feed senza password bloccato')
 // novità e album
 await q('select member_add($1,$2)',[PW,'Ricky'])
@@ -934,10 +935,10 @@ ok((await one('select _avvento_max(1)')) === 150 && (await one('select _avvento_
   ok(chi.domande.length === Math.min(5, nAut + 5) && chi.domande.every(d => d.opzioni.length === 4 && d.opzioni.includes(d.giusta) && new Set(d.opzioni.map(x => x.toLowerCase())).size === 4
       && !d.opzioni.some(x => x.toLowerCase() === 'zed') && !/#(sondaggio|evento)/i.test(d.testo) && d.testo.length >= 15) && new Set(aut).size === Math.min(aut.length, nAut),
     `"Chi l'ha scritto?": 5 post veri (mai quelli di Zed né gli annunci automatici), un autore diverso per domanda, 4 nomi tra cui c'è quello giusto`)
-  ok(await one('select _avvento_max(8)') === 5999 && await one('select _avvento_asc(9)') && await one('select _avvento_asc(10)') && !(await one('select _avvento_asc(8)')) && await one('select _avvento_max(10)') === 3500,
-    'casella 8: più risposte giuste vince; caselle 9 e 10: vince chi ci mette meno')
-  ok((await err('select avvento_gioca($1,$2,$3,$4)',[W(zed),8,'Zed',800])) === 'PUNTEGGIO_NON_VALIDO','casella 8: un bonus di velocità senza nessuna risposta giusta non vale')
-  ok((await one('select avvento_gioca($1,$2,$3,$4)',[W(zed),8,'Zed',4612])).ok === true,'casella 8: 4 giuste in 38,7 secondi = 4612 (salvato)')
+  ok(await one('select _avvento_max(8)') === 40 && await one('select _avvento_min(8)') === 0 && await one('select _avvento_asc(9)') && await one('select _avvento_asc(10)') && !(await one('select _avvento_asc(8)')) && await one('select _avvento_max(10)') === 3500,
+    'casella 8 (zombi): vince chi ne abbatte di più, al massimo 40; caselle 9 e 10: vince chi ci mette meno')
+  ok((await err('select avvento_gioca($1,$2,$3,$4)',[W(zed),8,'Zed',41])) === 'PUNTEGGIO_NON_VALIDO','casella 8: più di 40 zombi in 10 secondi non vale (trucco)')
+  ok((await one('select avvento_gioca($1,$2,$3,$4)',[W(zed),8,'Zed',17])).ok === true,'casella 8: 17 zombi abbattuti (salvato)')
   { await db.exec('set role anon'); let no = false; try { await db.query('select * from avvento_parole') } catch (e) { no = /permission/.test(e.message) } finally { await db.exec('reset role') } ok(no,'tabella avvento_parole chiusa alla chiave pubblica') }
   await one('select admin_dimentica($1)',[W(boss)]); await oggi('2026-11-20')
 }

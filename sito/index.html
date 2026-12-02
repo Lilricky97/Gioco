@@ -824,7 +824,7 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 .perc-cd.on{display:grid}.perc-cd small{display:block;font:800 16px Archivo,sans-serif;color:var(--giallo);text-shadow:none;margin-top:6px;padding:0 10px;line-height:1.4}.perc-cd small b{color:#fff}
 .perc-aiuto{margin:0;font:700 13px Archivo,sans-serif;color:var(--muto);text-align:center;min-height:2.6em}
 /* ---------- avvento: giochini 11-19 ---------- */
-.puz,.cin,.sli,.sac,.cmp,.spu{display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
+.puz,.cin,.sli,.sac,.cmp,.spu,.zom{display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
 .puz-p{position:relative;width:min(100%,340px,calc(88dvh - 250px));display:flex;flex-direction:column;align-items:center;gap:8px}
 .puz-g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;aspect-ratio:1;padding:4px;border-radius:12px;background:#0e1533;box-shadow:0 0 0 2px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.45);transition:gap .5s,padding .5s}
 .puz-c{border:0;padding:0;border-radius:6px;background-color:#1d2a5a;background-size:300% 300%;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);transition:transform .12s,box-shadow .12s,border-radius .5s;touch-action:manipulation}
@@ -844,8 +844,8 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 .chie-f.svelata img{transform:none!important;filter:none!important;transition:transform .4s,filter .4s}
 .chi-o.solo{justify-content:center;text-align:center;min-height:48px}.chi-o.solo span{white-space:normal}
 .chi-op.uno{grid-template-columns:1fr}
-.sli-p,.sac-p{position:relative;width:min(100%,360px,calc((88dvh - 250px) * .75));aspect-ratio:3/4;border-radius:12px;overflow:hidden;touch-action:none;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.45)}
-.sli-p canvas,.sac-p canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sli-p,.sac-p,.zom-p{position:relative;width:min(100%,360px,calc((88dvh - 250px) * .75));aspect-ratio:3/4;border-radius:12px;overflow:hidden;touch-action:none;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.45)}
+.sli-p canvas,.sac-p canvas,.zom-p canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cmp-p{position:relative;width:min(100%,340px);display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;border-radius:14px;background:linear-gradient(#141d45,#0e1533);box-shadow:0 0 0 2px rgba(255,255,255,.1);transition:box-shadow .2s}
 .cmp-p.turno{box-shadow:0 0 0 2px var(--menta),0 0 18px rgba(70,245,192,.35)}.cmp-p.no{animation:scossa .35s}
 .cmp-s{margin:0;font:400 30px/1 "Bebas Neue",sans-serif;letter-spacing:.05em;color:var(--giallo)}
@@ -4439,53 +4439,177 @@ GIOCHI_AVVENTO[7] = {
 async function sha256hex(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const fermaAvv = (box, testo, dopo) => { box.innerHTML = `<div class="empty">${testo}</div>`; setTimeout(dopo, 2600); };
 
-// casella 8: "Chi l'ha scritto?" — 5 post veri del gruppo (li sceglie il database dopo "Gioca"), tocca chi l'ha scritto tra 4 facce.
-// risultato = giuste × 1000 + (999 − decimi): vince chi ne indovina di più, a pari giuste il più veloce. 90 secondi al massimo.
+// risultato dei giochi a domande (13, 18, 19; prima anche "Chi l'ha scritto?" della casella 8) = giuste × 1000 + (999 − decimi)
 const chiRis = r => { if (!r) return 'nessuna giusta'; const g = Math.floor(r / 1000); return `${g} ${g === 1 ? 'giusta' : 'giuste'} · ${((999 - r % 1000) / 10).toFixed(1).replace('.', ',')} s`; };
+
+// casella 8: "Cocchi contro gli zombi" (Ricky, 2/12/2026: al posto di "Chi l'ha scritto?": "Cocchi… a sparare agli zombi vestiti in tema natalizio, chi ne uccide di più in 10 secondi vince")
+// gli zombi (vestiti da Babbo Natale, da renna, da elfo o col maglione brutto) spuntano dalla neve e camminano verso di te: toccali per sparare (+1).
+// Più passa il tempo, più ne arrivano. Cocchi (con la sua foto utente, se c'è) spara dall'angolo in basso. Risultato = zombi abbattuti (tetto 40 nel database).
 GIOCHI_AVVENTO[8] = {
-  nome: 'Chi l\'ha scritto? 🕵️',
-  regole: 'Compaiono <b>5 post veri</b> del gruppo: tocca <b>chi l\'ha scritto</b> tra le 4 facce. Vince chi ne indovina di più; a pari risposte giuste, chi è più veloce. Hai 90 secondi.',
-  unita: ['punto', 'punti'], formato: chiRis,
+  nome: 'Cocchi contro gli zombi 🧟',
+  regole: 'Gli <b>zombi di Natale</b> escono dalla neve e vengono verso di te: <b>toccali</b> per sparare! Ogni zombi abbattuto <b>+1</b>. Hai solo <b>10 secondi</b>: vince chi ne abbatte di più.',
+  unita: ['zombi', 'zombi'],
   gioca(box, fine) {
-    box.innerHTML = '<div class="loading">Pesco i post del gruppo</div>';
-    rpc('avvento_chi', { p_name: S.me }).then(r => {
-      const Q = r.domande || [];
-      if (Q.length < 3) return fermaAvv(box, 'Nel gruppo ci sono ancora pochi post per questo giochino.', () => fine(0));
-      const suoni = suoniAvv(), MAX = 900;
-      box.innerHTML = `<div class="chi"><div class="acc-top"><span>Domanda <b class="chi-q">1/${Q.length}</b></span><span>Giuste <b class="chi-g">0</b></span><span>⏱ <b class="chi-t">0,0</b></span></div>
-        <div class="chi-p"><div class="chi-post"><span class="chi-v">“</span><p class="chi-testo"></p></div><p class="chi-dom">Chi l'ha scritto?</p><div class="chi-op"></div><div class="acc-cd"></div></div>
-        <div class="cam-bar"><i></i></div></div>`;
-      const $$ = c => box.querySelector(c), wrap = $$('.chi'), testo = $$('.chi-testo'), op = $$('.chi-op'), qEl = $$('.chi-q'), gEl = $$('.chi-g'), tEl = $$('.chi-t'), bar = $$('.cam-bar i'), cd = $$('.acc-cd');
-      let i = 0, giuste = 0, t0 = 0, finito = false, fermo = true;
-      const decimi = () => Math.max(1, Math.round((performance.now() - t0) / 100));
-      const mostra = () => {
-        const d = Q[i]; qEl.textContent = `${i + 1}/${Q.length}`; testo.textContent = d.testo; fermo = false;
-        op.innerHTML = d.opzioni.map(n => `<button class="chi-o" data-n="${esc(n)}">${avatar(n)}<span>${esc(n)}</span></button>`).join('');
-        op.querySelectorAll('.chi-o').forEach(b => b.addEventListener('click', () => {
-          if (fermo || finito) return; fermo = true;
-          const giusto = b.dataset.n === d.giusta;
-          op.querySelectorAll('.chi-o').forEach(x => { if (x.dataset.n === d.giusta) x.classList.add('ok'); });
-          if (giusto) { giuste++; gEl.textContent = giuste; suoni.tono(660, 'sine', .14, .18, 0, 990); vibra(15); }
-          else { b.classList.add('no'); suoni.tono(180, 'square', .25, .1, 0, 110); vibra([30, 30, 30]); }
-          setTimeout(() => { if (finito) return; if (++i < Q.length) mostra(); else chiudi(); }, 850);
-        }));
-      };
-      const chiudi = scaduto => {
-        if (finito) return; finito = true; fermo = true;
-        const t = Math.min(decimi(), MAX), ris = giuste ? giuste * 1000 + Math.max(0, 999 - t) : 0;
-        cd.innerHTML = `${scaduto ? 'TEMPO!' : 'FATTO!'}<small>${giuste} su ${Q.length} · ${(t / 10).toFixed(1).replace('.', ',')} s</small>`; cd.classList.add('on');
-        setTimeout(() => fine(ris), 1300);
-      };
-      const giro = () => {
-        if (!box.isConnected || finito) return;
-        const t = decimi(); tEl.textContent = (t / 10).toFixed(1).replace('.', ','); bar.style.width = Math.max(0, 100 - t / MAX * 100) + '%';
-        if (t >= MAX) return chiudi(true);
-        requestAnimationFrame(giro);
-      };
-      wrap.giusta = () => Q[i] && !fermo ? Q[i].giusta : null;   // per i test automatici
-      requestAnimationFrame(() => wrap.scrollIntoView({ block: 'nearest' }));
-      contoAvv(box, cd, () => { t0 = performance.now(); mostra(); requestAnimationFrame(giro); });
-    }).catch(e => fermaAvv(box, esc(msg(e)), () => fine(0)));
+    const suoni = suoniAvv(), DURATA = 10000, W = 300, H = 400, GX = 64, GY = 362;   // GX, GY = dove Cocchi tiene il fucile
+    box.innerHTML = `<div class="zom"><div class="acc-top"><span>Zombi <b class="zom-n">0</b></span><span>⏱ <b class="zom-t">10,0</b></span></div>
+      <div class="zom-p"><canvas aria-label="Gli zombi di Natale"></canvas><div class="acc-cd"></div></div><div class="cam-bar"><i></i></div><p class="acc-aiuto">Tocca gli zombi per sparare 🎯</p></div>`;
+    const $$ = c => box.querySelector(c), pan = $$('.zom-p'), cv = $$('canvas'), g = cv.getContext('2d'), nEl = $$('.zom-n'), tEl = $$('.zom-t'), bar = $$('.cam-bar i'), cd = $$('.acc-cd');
+    const kc = Object.keys(S.av || {}).find(x => chiaveNome(x).startsWith('cocchi')), foto = kc && okPath(S.av[kc]) ? Object.assign(new Image(), { src: pub(S.av[kc]) }) : null;
+    let zombi = [], pezzi = [], colpi = [], uccisi = 0, prossima = 0, t0 = 0, ult = performance.now(), finito = false, larg = 0;
+    let mira = -.55, rinculo = 0, lampo = -1e9, ultSparo = -1e9, morso = -1e9, mirino = null;
+    const NEVE = Array.from({ length: 40 }, () => [Math.random() * W, Math.random() * H, Math.random() * 1.4 + .4]);
+    const COLORI = ['#ff3b3b', '#ffd23f', '#46f5c0', '#4cc9ff', '#ff4fa3', '#ff9a1f'];
+    const VESTITI = {   // abito, pantaloni
+      babbo: ['#d32f2f', '#9e1b1b'], renna: ['#7b4a2a', '#5a3519'], elfo: ['#2e7d32', '#c62828'], maglione: ['#c62828', '#37474f']
+    };
+    const scala = y => .55 + (y - 200) / 200 * .7;
+    const misura = () => { const r = pan.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1); larg = r.width; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); };
+    const cerchio = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    const sfondo = now => {
+      const cielo = g.createLinearGradient(0, 0, 0, 200); cielo.addColorStop(0, '#080c24'); cielo.addColorStop(1, '#3a2856'); g.fillStyle = cielo; g.fillRect(0, 0, W, 200);
+      [[20, 20], [60, 45], [110, 15], [150, 50], [190, 25], [280, 90], [12, 80], [95, 70]].forEach(([x, y]) => cerchio(x, y, .9, 'rgba(255,255,255,.8)'));
+      g.shadowColor = '#fff1b8'; g.shadowBlur = 24; cerchio(248, 48, 22, '#fff1b8'); g.shadowBlur = 0;
+      cerchio(240, 42, 4, 'rgba(190,170,110,.45)'); cerchio(254, 56, 3, 'rgba(190,170,110,.45)'); cerchio(257, 40, 2.5, 'rgba(190,170,110,.45)');
+      g.fillStyle = '#13142e';   // le case e la chiesetta
+      [[0, 128, 62, 26], [72, 142, 52, 20], [204, 132, 62, 24]].forEach(([x, y, w, h]) => { g.fillRect(x, y, w, 200 - y); g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + w / 2, y - h); g.lineTo(x + w + 4, y); g.fill(); });
+      g.fillRect(272, 112, 28, 88); g.beginPath(); g.moveTo(268, 112); g.lineTo(286, 84); g.lineTo(304, 112); g.fill();
+      g.fillStyle = '#ffcf5a'; [[12, 150], [38, 150], [12, 172], [86, 160], [104, 160], [218, 152], [244, 152], [230, 174], [282, 130]].forEach(([x, y]) => g.fillRect(x, y, 9, 10));
+      g.fillStyle = '#0f2a1d'; g.beginPath(); g.moveTo(164, 96); g.lineTo(140, 198); g.lineTo(188, 198); g.fill();   // l'albero di Natale con le lucine
+      for (let i = 0; i < 14; i++) { const t = i / 13, x = 164 + (i % 2 ? 1 : -1) * t * 20 * ((i * 7) % 5) / 4, y = 106 + t * 88; cerchio(x, y, 2, Math.floor(now / 300 + i) % 2 ? COLORI[i % 6] : 'rgba(255,255,255,.15)'); }
+      cerchio(164, 94, 4, '#ffd23f');
+      g.strokeStyle = '#222'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 124); g.quadraticCurveTo(31, 136, 62, 124); g.moveTo(204, 128); g.quadraticCurveTo(235, 140, 266, 128); g.stroke();   // filo di lucine sulle case
+      for (let i = 0; i < 12; i++) { const x = i < 6 ? 5 + i * 10.5 : 209 + (i - 6) * 10.5, y = i < 6 ? 124 + Math.sin(i / 5 * Math.PI) * 6 : 128 + Math.sin((i - 6) / 5 * Math.PI) * 6; cerchio(x, y + 2, 2.2, Math.floor(now / 350 + i * 1.7) % 2 ? COLORI[i % 6] : 'rgba(255,255,255,.2)'); }
+      const terra = g.createLinearGradient(0, 196, 0, H); terra.addColorStop(0, '#b9c7df'); terra.addColorStop(1, '#f2f6fc'); g.fillStyle = terra; g.fillRect(0, 196, W, H - 196);
+      g.fillStyle = '#e8eef8'; g.beginPath(); g.moveTo(0, 200); g.quadraticCurveTo(80, 190, 150, 199); g.quadraticCurveTo(230, 207, 300, 196); g.lineTo(300, 206); g.lineTo(0, 206); g.fill();
+      [[34, 222, .8], [262, 226, .85], [118, 212, .65]].forEach(([x, y, k]) => {   // le lapidi col cappello da Babbo Natale
+        g.save(); g.translate(x, y); g.scale(k, k);
+        g.fillStyle = '#7d8594'; g.beginPath(); g.moveTo(-12, 0); g.lineTo(-12, -22); g.arc(0, -22, 12, Math.PI, 0); g.lineTo(12, 0); g.fill();
+        g.fillStyle = '#5b6270'; g.fillRect(-6, -24, 12, 2); g.fillRect(-1, -29, 2, 12);
+        g.fillStyle = '#d32f2f'; g.beginPath(); g.moveTo(-10, -30); g.quadraticCurveTo(0, -48, 14, -40); g.lineTo(8, -31); g.fill(); g.fillStyle = '#fff'; g.fillRect(-11, -32, 20, 4); cerchio(14, -40, 3, '#fff');
+        g.fillStyle = '#eef3fb'; g.fillRect(-15, -2, 30, 4); g.restore();
+      });
+    };
+    const zombie = (z, now) => {
+      const [abito, pant] = VESTITI[z.o], s = z.s, pelle = '#93c25e', scura = '#5f8a35';
+      g.save(); g.translate(z.x, z.y);
+      if (z.sorge < 1) { g.beginPath(); g.rect(-50 * s, -120 * s, 100 * s, 120 * s); g.clip(); g.translate(0, (1 - z.sorge) * 90 * s); }
+      if (z.morto) { const a = Math.min(1, (now - z.morto) / 380); g.globalAlpha = 1 - a; g.rotate(z.dir * a * 1.4); g.translate(z.dir * a * 10 * s, -a * 6 * s); }
+      g.scale(s, s); g.rotate(Math.sin(now / 210 + z.f) * .07);
+      const passo = Math.sin(now / 160 + z.f) * 3;
+      g.fillStyle = pant; g.fillRect(-11, -26 + Math.max(0, passo), 9, 24 - Math.max(0, passo)); g.fillRect(2, -26 + Math.max(0, -passo), 9, 24 - Math.max(0, -passo));   // gambe
+      if (z.o === 'elfo') { g.fillStyle = '#fff'; [-20, -12].forEach(y => { g.fillRect(-11, y, 9, 3); g.fillRect(2, y, 9, 3); }); }
+      g.fillStyle = '#1b1b1b'; g.fillRect(-13, -4, 12, 5); g.fillRect(1, -4, 12, 5);   // scarpe
+      // braccia tese in avanti, come gli zombi
+      g.strokeStyle = abito; g.lineWidth = 8; g.lineCap = 'round'; const br = Math.sin(now / 240 + z.f) * 3;
+      g.beginPath(); g.moveTo(-13, -48); g.lineTo(-25, -60 + br); g.moveTo(13, -48); g.lineTo(25, -58 - br); g.stroke();
+      cerchio(-26, -62 + br, 4.5, pelle); cerchio(26, -60 - br, 4.5, pelle);
+      g.fillStyle = abito; g.beginPath(); g.moveTo(-15, -26); g.lineTo(-14, -52); g.quadraticCurveTo(0, -57, 14, -52); g.lineTo(15, -26); g.fill();   // il corpo
+      if (z.o === 'babbo') { g.fillStyle = '#fff'; g.fillRect(-15, -29, 30, 4); g.fillRect(-2, -52, 4, 23); g.fillStyle = '#1b1b1b'; g.fillRect(-15, -38, 30, 4); g.fillStyle = '#ffd23f'; g.fillRect(-3, -38.5, 6, 5); }
+      if (z.o === 'renna') { g.fillStyle = '#c9a27a'; g.beginPath(); g.ellipse(0, -40, 8, 10, 0, 0, 7); g.fill(); }
+      if (z.o === 'elfo') { g.fillStyle = '#ffd23f'; g.fillRect(-15, -36, 30, 4); g.fillStyle = '#c62828'; g.beginPath(); for (let i = 0; i < 6; i++) { g.lineTo(-14 + i * 5.6, -52); g.lineTo(-11 + i * 5.6, -46); } g.lineTo(14, -52); g.fill(); }
+      if (z.o === 'maglione') { g.strokeStyle = '#2e7d32'; g.lineWidth = 2.5; g.lineCap = 'butt'; g.beginPath(); for (let i = 0; i <= 6; i++) g.lineTo(-14 + i * 4.7, i % 2 ? -42 : -37); g.stroke(); [[-8, -31], [0, -32], [8, -31], [-4, -47], [5, -47]].forEach(([x, y]) => cerchio(x, y, 1.6, '#fff')); }
+      // la testa
+      if (z.o === 'elfo') { g.fillStyle = pelle; g.beginPath(); g.moveTo(-11, -66); g.lineTo(-19, -72); g.lineTo(-10, -60); g.moveTo(11, -66); g.lineTo(19, -72); g.lineTo(10, -60); g.fill(); }
+      cerchio(0, -64, 12, pelle);
+      g.strokeStyle = scura; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, -70); g.lineTo(-3, -74); [-8, -6, -4].forEach(x => { g.moveTo(x, -73.5 + (x + 8) * .7); g.lineTo(x + 1.5, -70 + (x + 8) * .7); }); g.stroke();   // la cicatrice
+      cerchio(-4.5, -65, 3.2, '#fff8d0'); cerchio(4.5, -65.5, 2.6, '#fff8d0'); cerchio(-4.5, -65, 1.4, '#c62828'); cerchio(4.5, -65.5, 1.2, '#c62828');
+      g.fillStyle = '#2b1b12'; g.beginPath(); g.moveTo(-6, -58); for (let i = 0; i <= 4; i++) g.lineTo(-6 + i * 3, i % 2 ? -56 : -58.5); g.lineTo(6, -55); g.lineTo(-6, -55); g.fill();   // la bocca
+      if (z.o === 'babbo') {   // barba e cappello
+        g.fillStyle = '#f4f4f4'; g.beginPath(); g.moveTo(-11, -61); g.quadraticCurveTo(-10, -47, 0, -46); g.quadraticCurveTo(10, -47, 11, -61); g.quadraticCurveTo(6, -55, 0, -55); g.quadraticCurveTo(-6, -55, -11, -61); g.fill();
+        g.fillStyle = '#d32f2f'; g.beginPath(); g.moveTo(-12, -72); g.quadraticCurveTo(-2, -94, 17, -88); g.lineTo(11, -73); g.fill(); g.fillStyle = '#fff'; g.fillRect(-13, -75, 26, 5); cerchio(17, -88, 3.5, '#fff');
+      }
+      if (z.o === 'renna') {   // corna e naso rosso
+        g.strokeStyle = '#6b4423'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath();
+        [-1, 1].forEach(d => { g.moveTo(d * 6, -74); g.lineTo(d * 13, -88); g.lineTo(d * 13, -95); g.moveTo(d * 10, -82); g.lineTo(d * 18, -86); g.moveTo(d * 12, -89); g.lineTo(d * 7, -95); }); g.stroke();
+        g.shadowColor = '#ff2040'; g.shadowBlur = 8; cerchio(0, -61, 3, '#ff2b2b'); g.shadowBlur = 0;
+      }
+      if (z.o === 'elfo') {   // cappello a punta col campanellino
+        g.fillStyle = '#2e7d32'; g.beginPath(); g.moveTo(-12, -71); g.quadraticCurveTo(4, -86, 22, -96); g.quadraticCurveTo(8, -80, 12, -71); g.fill(); g.fillStyle = '#c62828'; g.fillRect(-12, -74, 24, 4); cerchio(22, -96, 3, '#ffd23f');
+      }
+      if (z.o === 'maglione') {   // berretto con pon pon
+        g.fillStyle = '#2e7d32'; g.beginPath(); g.arc(0, -69, 12.5, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.fillRect(-12.5, -72, 25, 3.5); cerchio(0, -83, 4, '#fff');
+      }
+      g.restore();
+    };
+    const cocchi = now => {   // Cocchi nell'angolo in basso: elmetto con le lucine e fucile a strisce come un bastoncino di zucchero
+      g.fillStyle = '#4b5a2a'; g.beginPath(); g.moveTo(2, H); g.quadraticCurveTo(4, 346, 44, 342); g.quadraticCurveTo(84, 346, 90, H); g.fill();
+      [[22, 372, 9, 5, '#36421d'], [58, 386, 10, 5, '#36421d'], [40, 360, 7, 4, '#6b7a3a'], [72, 366, 6, 4, '#6b7a3a'], [16, 392, 7, 4, '#6b7a3a']].forEach(([x, y, a, b, c]) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, .5, 0, 7); g.fill(); });
+      g.save(); g.translate(GX, GY); g.rotate(mira); g.translate(-rinculo * 7, 0);
+      g.fillStyle = '#5d4037'; g.fillRect(-20, -4, 22, 9);
+      g.fillStyle = '#2b2b2b'; g.fillRect(0, -6, 56, 12); g.fillRect(18, 5, 8, 13); g.fillRect(34, -10, 10, 4);
+      g.fillStyle = '#fff'; g.fillRect(54, -3, 26, 6); g.fillStyle = '#e5193c'; for (let x = 56; x < 80; x += 6) { g.beginPath(); g.moveTo(x, -3); g.lineTo(x + 3, -3); g.lineTo(x + 1, 3); g.lineTo(x - 2, 3); g.fill(); }
+      if (now - lampo < 70) { g.fillStyle = '#ffd23f'; g.shadowColor = '#ff9a1f'; g.shadowBlur = 14; g.beginPath(); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, r = k % 2 ? 6 : 15; g.lineTo(88 + Math.cos(a) * r, Math.sin(a) * r * .7); } g.fill(); g.shadowBlur = 0; }
+      g.restore();
+      cerchio(GX + 4, GY + 6, 7, '#e0b48a');   // la mano
+      const hx = 42, hy = 316, hr = 24;
+      if (foto && foto.complete && foto.naturalWidth) { g.save(); g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.clip(); g.drawImage(foto, hx - hr, hy - hr, 2 * hr, 2 * hr); g.restore(); }
+      else { cerchio(hx, hy, hr, '#f1c9a0'); cerchio(hx - 8, hy + 2, 2.4, '#222'); cerchio(hx + 8, hy + 2, 2.4, '#222'); g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy + 8, 7, .2, Math.PI - .2); g.stroke(); }
+      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.stroke();
+      g.fillStyle = '#55642e'; g.beginPath(); g.arc(hx, hy - 13, hr + 2, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fill(); g.fillRect(hx - hr - 7, hy - 16, 2 * hr + 14, 5);   // l'elmetto (alto, così non copre gli occhi)
+      for (let i = 0; i < 7; i++) { const a = Math.PI * (1.12 + i * .127); cerchio(hx + Math.cos(a) * (hr - 1), hy - 13 + Math.sin(a) * (hr - 1), 2.2, Math.floor(now / 300 + i) % 2 ? COLORI[i % 6] : '#2f3a1a'); }
+      g.fillStyle = '#ffd86b'; g.font = '400 13px "Bebas Neue",sans-serif'; g.textAlign = 'center'; g.fillText('COCCHI', 44, 396);
+    };
+    const disegna = now => {
+      if (Math.abs(pan.getBoundingClientRect().width - larg) > 1) misura();
+      g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.globalAlpha = 1;
+      sfondo(now);
+      zombi.slice().sort((a, b) => a.y - b.y).forEach(z => zombie(z, now));
+      pezzi.forEach(p => { g.globalAlpha = Math.max(0, 1 - (now - p.t) / 600); cerchio(p.x, p.y, p.r, p.c); }); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(255,255,255,.75)'; NEVE.forEach(([x, y, r]) => { g.beginPath(); g.arc(x, (y + now / 45 * r) % H, r, 0, 7); g.fill(); });
+      colpi.forEach(c => { const a = 1 - (now - c.t) / 90; if (a <= 0) return; g.strokeStyle = `rgba(255,226,120,${a})`; g.lineWidth = 2; g.beginPath(); g.moveTo(c.x1, c.y1); g.lineTo(c.x2, c.y2); g.stroke(); });
+      cocchi(now);
+      if (mirino && now - mirino.t < 320) { const a = 1 - (now - mirino.t) / 320; g.strokeStyle = `rgba(255,40,60,${a})`; g.lineWidth = 1.8; g.beginPath(); g.arc(mirino.x, mirino.y, 9, 0, 7); g.moveTo(mirino.x - 14, mirino.y); g.lineTo(mirino.x - 4, mirino.y); g.moveTo(mirino.x + 4, mirino.y); g.lineTo(mirino.x + 14, mirino.y); g.moveTo(mirino.x, mirino.y - 14); g.lineTo(mirino.x, mirino.y - 4); g.moveTo(mirino.x, mirino.y + 4); g.lineTo(mirino.x, mirino.y + 14); g.stroke(); }
+      if (now - morso < 300) { const v = g.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 260); v.addColorStop(0, 'rgba(255,0,30,0)'); v.addColorStop(1, `rgba(255,0,30,${.5 * (1 - (now - morso) / 300)})`); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    };
+    const nasce = el => {
+      let x = 0, y = 0;
+      for (let k = 0; k < 8; k++) { x = 26 + Math.random() * 248; y = 212 + Math.random() * 70; if (!zombi.some(z => !z.morto && Math.abs(z.x - x) < 42 && Math.abs(z.y - y) < 60)) break; }
+      zombi.push({ x, y, s: scala(y), v: 16 + 26 * el + Math.random() * 8, f: Math.random() * 6, o: Object.keys(VESTITI)[Math.floor(Math.random() * 4)], sorge: 0, dir: Math.random() < .5 ? -1 : 1 });
+      if (Math.random() < .35) suoni.tono(95 + Math.random() * 30, 'sawtooth', .35, .04, 0, 70);   // grrr
+    };
+    const chiudi = () => { finito = true; cd.innerHTML = `STOP!<small>${uccisi} ${uccisi === 1 ? 'zombi abbattuto' : 'zombi abbattuti'}</small>`; cd.classList.add('on'); setTimeout(() => fine(uccisi), 1300); };
+    const ciclo = now => {
+      if (!box.isConnected) return;
+      const dt = Math.min(.05, (now - ult) / 1000); ult = now;
+      rinculo = Math.max(0, rinculo - dt * 8);
+      if (t0 && !finito) {
+        const resto = Math.max(0, DURATA - (now - t0)), el = 1 - resto / DURATA;
+        tEl.textContent = (resto / 1000).toFixed(1).replace('.', ','); bar.style.width = resto / DURATA * 100 + '%';
+        if ((prossima -= dt * 1000) <= 0) { if (zombi.filter(z => !z.morto).length < 6) nasce(el); prossima = 620 - 300 * el; }
+        zombi.forEach(z => {
+          if (z.morto) return;
+          z.sorge = Math.min(1, z.sorge + dt * 3.2);
+          if (z.sorge >= 1) { z.y += z.v * dt; z.s = scala(z.y); }
+          if (z.y > 392) { z.via = true; morso = now; vibra(25); suoni.tono(85, 'sawtooth', .3, .08, 0, 55); }   // è arrivato fin qui: scappa (niente punti persi)
+        });
+        if (resto <= 0) chiudi();
+      }
+      zombi = zombi.filter(z => !z.via && !(z.morto && now - z.morto > 400));
+      pezzi.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; }); pezzi = pezzi.filter(p => now - p.t < 600);
+      colpi = colpi.filter(c => now - c.t < 90);
+      disegna(now); requestAnimationFrame(ciclo);
+    };
+    pan.addEventListener('pointerdown', e => {
+      e.preventDefault(); const now = performance.now();
+      if (!t0 || finito || now - ultSparo < 100) return;
+      ultSparo = now;
+      const r = pan.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
+      mira = Math.max(-2.4, Math.min(.25, Math.atan2(py - GY, px - GX))); rinculo = 1; lampo = now; mirino = { x: px, y: py, t: now };
+      colpi.push({ x1: GX + Math.cos(mira) * 86, y1: GY + Math.sin(mira) * 86, x2: px, y2: py, t: now });
+      suoni.rumore(.12, 3200, .4); suoni.tono(150, 'square', .06, .12, 0, 60);
+      const z = zombi.filter(z => !z.morto && z.sorge > .5 && Math.abs(px - z.x) < 18 * z.s && py < z.y + 2 && py > z.y - 92 * z.s).sort((a, b) => b.y - a.y)[0];
+      if (z) {
+        z.morto = now; uccisi++; nEl.textContent = uccisi; vibra(18);
+        const testa = Math.hypot(px - z.x, py - (z.y - 64 * z.s)) < 14 * z.s;
+        suoni.tono(210, 'sawtooth', .18, .1, .03, 80);
+        for (let i = 0; i < 12; i++) pezzi.push({ x: px, y: py, vx: (Math.random() - .5) * 220, vy: -Math.random() * 200, r: 1.5 + Math.random() * 2.5, c: ['#7cb342', '#fff', VESTITI[z.o][0]][i % 3], t: now });
+        scrittaAvv(pan, z.x / 3, (z.y - 80 * z.s) / 4, testa ? '+1 HEADSHOT!' : '+1');
+      } else for (let i = 0; i < 5; i++) pezzi.push({ x: px, y: py, vx: (Math.random() - .5) * 90, vy: -Math.random() * 120, r: 1.2 + Math.random() * 1.6, c: '#fff', t: now });   // colpo a vuoto: sbuffo di neve
+    });
+    pan.zombi = () => { const r = cv.getBoundingClientRect(); return zombi.filter(z => !z.morto && !z.via && z.sorge >= 1).map(z => [r.left + z.x * r.width / W, r.top + (z.y - 42 * z.s) * r.height / H]); };   // per i test automatici
+    misura(); requestAnimationFrame(ciclo);
+    requestAnimationFrame(() => box.querySelector('.zom').scrollIntoView({ block: 'nearest' }));
+    contoAvv(box, cd, () => { t0 = performance.now(); });
   }
 };
 
@@ -5319,7 +5443,7 @@ const ISTRUZIONI_AVV = {
   5: { passi: ['Dai 6 comignoli spuntano le facce del gruppo col cappello: <b>toccale</b> prima che rientrino (<b>+1</b>).', 'Ogni tanto spunta il <b>carbone</b>: se lo tocchi <b>−1</b>.', 'Più passa il tempo, più vanno veloci.'], durata: '15 secondi', vince: 'Vince chi acchiappa <b>più pippegoni</b>.' },
   6: { passi: ['Un regalo scorre avanti e indietro sopra la pila.', '<b>Tocca lo schermo</b> per farlo cadere: il pezzo che sporge si taglia via e il regalo dopo è più piccolo.', 'Preciso = "Perfetto! ✨" e resta intero. Se lo manchi del tutto la torre crolla e il gioco finisce.'], durata: '25 secondi', vince: 'Vince la torre <b>più alta</b> (più regali).' },
   7: { passi: ['La faccia di un amico col cappello scorre avanti e indietro.', '<b>Tocca lo schermo</b>: la palla di neve parte dritta verso il centro. Tira un attimo prima che la faccia passi lì!', 'Una palla alla volta. A ogni centro arriva un altro amico, più veloce.'], durata: '15 secondi', vince: 'Vince chi fa <b>più centri</b>.' },
-  8: { passi: ['Compare un <b>post vero</b> del gruppo (mai uno dei tuoi).', 'Tocca <b>chi l\'ha scritto</b> tra i 4 nomi: giusta = verde, sbagliata = rossa.', 'Sono 5 post, uno dopo l\'altro.'], durata: 'al massimo 90 secondi', vince: PIU_GIUSTE },
+  8: { passi: ['Gli <b>zombi di Natale</b> (vestiti da Babbo Natale, da renna, da elfo o col maglione brutto) escono dalla neve e vengono verso di te.', '<b>Tocca uno zombi per sparare</b>: Cocchi prende la mira e lo abbatte, <b>+1</b>. Se lo prendi in testa è un HEADSHOT (ma vale sempre +1).', 'Più passa il tempo, più ne arrivano: spara veloce!'], durata: '10 secondi', vince: 'Vince chi abbatte <b>più zombi</b>.' },
   9: { passi: ['Il campo prove di Ema è coperto di neve: sotto ogni casella c\'è un pezzo di <b>prato fiorito</b> 🌼 oppure una delle <b>7 mine</b> 💣. Il primo tocco è sempre sicuro.', 'Il numero in una casella dice <b>quante mine ci sono intorno</b> (nelle 8 caselle vicine): usalo per capire dove sono. Non serve mai tirare a indovinare.', 'Tocca per <b>scoprire</b> una casella. Per mettere una <b>bandierina</b> 🚩 su una mina tieni premuto (oppure usa il tasto 🚩 Bandierina).', 'Scopri tutte le caselle senza mine. Se ne pesti una non perdi: arriva il carro armato di Ema che spara, BOOM 💥 e <b>+10 secondi</b>.'], durata: 'al massimo 90 secondi', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +10 secondi delle mine pestate. Oltre i 90 secondi non vale.' },
   10: { passi: ['Due salotti di Natale quasi uguali, uno sopra l\'altro.', 'Trova le <b>5 differenze</b> e toccale (sopra o sotto, è uguale).', 'Ogni tocco a vuoto costa <b>+3 secondi</b>.'], durata: 'al massimo 90 secondi', vince: 'Vince chi ci mette <b>meno tempo</b>, con i +3 secondi degli errori. Se scade il tempo, +30 secondi per ogni differenza non trovata.' },
   11: { passi: ['La foto profilo di un amico è tagliata in <b>9 pezzi</b> mescolati.', 'Tocca un pezzo e poi un altro: <b>si scambiano</b>. Quelli al posto giusto si colorano di verde.', 'Rimetti a posto la faccia: alla fine scopri chi era!'], durata: 'al massimo 2 minuti', vince: 'Vince chi ci mette <b>meno tempo</b>. Oltre i 2 minuti non vale.' },
@@ -5341,7 +5465,7 @@ const STORIE_AVV = {
   5: `È la notte della Vigilia e sul tetto c'è un movimento strano: i Pippeghi si sono vestiti da Babbo Natale e <b>spuntano dai comignoli</b> per fare uno scherzo! 🎅 Acchiappali al volo prima che si rinfilino dentro… ma occhio: qualcuno sta lanciando anche il <b>carbone</b>, e quello non va toccato! ⚫`,
   6: `Quest'anno il gruppo ha esagerato: i regali sono così tanti che sotto l'albero <b>non c'è più posto</b>. 🎁 L'unica soluzione è impilarli uno sopra l'altro, in una torre altissima. Mano ferma e occhio preciso: <b>se la torre crolla</b>, addio regali!`,
   7: `Miracolo: a La Spezia <b>nevica</b>! ❄️ Il gruppo corre fuori e in un attimo scoppia la guerra a palle di neve. Gli amici però non stanno fermi un secondo e scappano avanti e indietro… prendi bene la mira e <b>colpiscili in pieno</b>! ☃️`,
-  8: `Babbo Natale ha letto tutte le Novità del sito per decidere chi è stato buono e chi no. 📜 Peccato che abbia mescolato i fogli e ora <b>non si ricorda più chi ha scritto cosa</b>! Aiutalo tu: leggi ogni post e indovina l'autore, prima che nella lista dei cattivi finisca qualcuno che non c'entra niente. 😇😈`,
+  8: `È la notte di Natale e il paese è invaso dagli <b>zombi</b>… e che zombi! Hanno il cappello da Babbo Natale, le corna da renna, i vestiti da elfo e i maglioni più brutti delle feste. 🧟🎅 Per fortuna c'è <b>Cocchi</b>, con l'elmetto pieno di lucine e il fucile a strisce come un bastoncino di zucchero. 🍬 Prendi la mira e dai una mano: hai solo <b>10 secondi</b> per abbatterne più che puoi!`,
   9: `Ema costruisce carri armati per lavoro e per Natale ha fatto un capolavoro: un carro tutto addobbato, con le lucine sul cannone 🎄, per portare i regali a tutto il gruppo. Prima però va collaudato sul campo prove dietro la fabbrica: un bel <b>prato fiorito</b>, adesso tutto coperto di neve… peccato che qualcuno, di nascosto, ci abbia seppellito <b>7 mine</b>! 💣 Ema ti passa il metal detector: trova le mine e apri la strada al carro, <b>più in fretta che puoi</b>!`,
   10: `Il salotto è addobbato alla perfezione: albero, calze, candele, perfino il gatto in posa. 🎄 Ma stanotte è passato un <b>elfo dispettoso</b> e ha cambiato <b>5 cose</b> di nascosto… Confronta i due disegni e scopri cosa ha combinato!`,
   11: `Sul mobile c'era la foto incorniciata di uno di noi, ma durante la festa qualcuno ci è finito addosso e… <b>crash!</b> 💥 Ora la foto è in 9 pezzi tutti mescolati. Rimettila insieme prima che il padrone di casa se ne accorga, e scopri <b>chi c'era nella foto</b>! 🧩`,
@@ -6218,7 +6342,7 @@ function creaDemo() {
       D.avv.push({ giorno: a.p_giorno, name: n, punteggio: null, created_at: t(0) }); return { ok: true };
     },
     avvento_gioca: a => {
-      need(a); if (a.p_punteggio == null || a.p_punteggio < 0 || a.p_punteggio > ({ 1: 150, 2: 200, 3: 1500, 4: 4200, 5: 60, 6: 100, 7: 40, 8: 5999, 9: 2500, 10: 3500, 11: 1200, 12: 20000, 13: 5999, 14: 1500, 15: 150, 16: 60, 17: 310, 18: 5999, 19: 10999 }[a.p_giorno] || 100000) || (a.p_punteggio > 0 && a.p_punteggio < ({ 3: 30, 4: 40, 8: 1000, 9: 30, 10: 40, 11: 30, 12: 500, 13: 1000, 18: 1000, 19: 1000 }[a.p_giorno] || 0))) throw err('PUNTEGGIO_NON_VALIDO');
+      need(a); if (a.p_punteggio == null || a.p_punteggio < 0 || a.p_punteggio > ({ 1: 150, 2: 200, 3: 1500, 4: 4200, 5: 60, 6: 100, 7: 40, 8: 40, 9: 2500, 10: 3500, 11: 1200, 12: 20000, 13: 5999, 14: 1500, 15: 150, 16: 60, 17: 310, 18: 5999, 19: 10999 }[a.p_giorno] || 100000) || (a.p_punteggio > 0 && a.p_punteggio < ({ 3: 30, 4: 40, 9: 30, 10: 40, 11: 30, 12: 500, 13: 1000, 18: 1000, 19: 1000 }[a.p_giorno] || 0))) throw err('PUNTEGGIO_NON_VALIDO');
       const p = D.avv.find(y => y.giorno === a.p_giorno && stessaPersona(y.name, clean(a.p_name, 30)));
       if (!p) return { err: 'TEMPO_SCADUTO' }; if (p.punteggio != null) return { err: 'GIA_GIOCATO' };
       p.punteggio = a.p_punteggio; return { ok: true };
