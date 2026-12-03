@@ -860,7 +860,8 @@ await ricky.waitForSelector('.perc-p'); await ricky.waitForFunction(() => !docum
     await ricky.waitForFunction(l => document.querySelector('.perc-n').textContent === (l + 1) + '/3' && !document.querySelector('.perc-cd.on'), liv, { timeout: 5000 })
     const { minimo, passi } = await ricky.evaluate(`(${STRADA_ROBOT})(${liv})`)
     ;[a, c] = await schermo(await dove()); await ricky.mouse.move(a, c); await ricky.mouse.down()
-    for (const q of passi) { [a, c] = await schermo(q); await ricky.mouse.move(a, c) }
+    const R = await ricky.locator('.perc-p').boundingBox()   // il riquadro non si muove: lo misuro una volta sola (se no, su un computer lento, si superano i 2 minuti del gioco)
+    for (const [qx, qy] of passi) await ricky.mouse.move(R.x + qx * R.width / 300, R.y + qy * R.height / 360)
     await ricky.mouse.up()
     ok(minimo >= 6 && (await ricky.textContent('.perc-c')) === '2', `transenne: strada ${liv + 1} fattibile (passaggio più stretto ±${minimo.toFixed(1)}) e fatta dal robot senza toccare`)
   }
