@@ -392,7 +392,7 @@ language sql immutable as $$ select left(btrim(coalesce(t,'')), maxlen) $$;
 -- ---------- accesso e membri ----------
 -- data dell'ultimo aggiornamento del database (senza password: dice solo questa data). Serve a controllare da fuori che installa.sql sia stato ricopiato:
 -- aggiornarla ogni volta che cambia schema.sql
-create or replace function db_versione() returns text language sql immutable as $$ select '2026-12-02' $$;
+create or replace function db_versione() returns text language sql immutable as $$ select '2026-12-03' $$;
 
 create or replace function check_pw(p_pw text) returns boolean
 language sql stable security definer set search_path = public, extensions as $$ select _ok(p_pw) $$;
@@ -2094,8 +2094,9 @@ end $$;
 
 -- ---------- CALENDARIO DELL'AVVENTO: giochini e classifica ----------
 -- La casella N si apre il N dicembre 2026 (ora italiana) e si gioca fino al 19 dicembre compreso.
--- Un solo tentativo per persona e casella: "avvento_inizia" lo segna appena parte il gioco (chiudere a metà non
--- permette di riprovare), "avvento_gioca" scrive il risultato. Per ogni casella: 5-4-3-2-1 punti ai primi 5,
+-- Un solo tentativo per persona e casella: "avvento_inizia" lo segna appena parte il gioco, "avvento_gioca" scrive il
+-- risultato. Se il gioco si interrompe a metà (app chiusa, telefonata, internet saltato: nessun risultato salvato) si può
+-- ripartire da capo, al massimo 2 volte (Ricky, 3/12/2026). Per ogni casella: 5-4-3-2-1 punti ai primi 5,
 -- a pari risultato vince chi ha iniziato prima. L'amministratore non partecipa (tabella avvento_fuori).
 create table if not exists avvento_punti (
   giorno int not null check (giorno between 1 and 19),
@@ -2105,6 +2106,7 @@ create table if not exists avvento_punti (
   finito_at timestamptz,
   primary key (giorno, name)
 );
+alter table avvento_punti add column if not exists ripartenze int not null default 0;   -- quante volte è ripartito dopo un gioco interrotto
 create unique index if not exists avvento_punti_nome on avvento_punti(giorno, _nome_chiave(name));
 create table if not exists avvento_fuori (        -- chi non partecipa alla classifica (l'amministratore)
   chiave text primary key                         -- nome di confronto (_nome_chiave)
@@ -2130,6 +2132,9 @@ create or replace function _avvento_min(p_giorno int) returns int
 language sql immutable as $$ select case p_giorno when 3 then 30 when 4 then 40 when 9 then 30 when 10 then 40
   when 11 then 30 when 12 then 500 when 13 then 1000 when 18 then 1000 when 19 then 1000 else 0 end $$;   -- 13, 18, 19: almeno una risposta giusta
 
+-- quante volte si può ripartire da capo se il gioco si interrompe a metà
+create or replace function _avvento_ripartenze() returns int language sql immutable as $$ select 2 $$;
+
 create or replace function _avvento_aperta(p_giorno int, p_name text) returns text
 language plpgsql stable security definer set search_path = public, extensions as $$
 begin
@@ -2149,8 +2154,16 @@ begin
   x := _avvento_aperta(p_giorno, n);
   if x is not null then return json_build_object('err', x); end if;
   insert into avvento_punti(giorno, name) values (p_giorno, n) on conflict do nothing;
-  if not found then return json_build_object('err', 'GIA_GIOCATO'); end if;
-  return json_build_object('ok', true);
+  if found then return json_build_object('ok', true); end if;
+  -- già iniziato ma senza risultato (il gioco si era interrotto): riparte da capo, con una nuova ora d'inizio
+  -- (vale per i 3 minuti per mandare il risultato e per i pari merito)
+  update avvento_punti set created_at = now(), ripartenze = ripartenze + 1
+  where giorno = p_giorno and _nome_chiave(name) = _nome_chiave(n) and punteggio is null and ripartenze < _avvento_ripartenze();
+  if found then return json_build_object('ok', true, 'ripartenza', true); end if;
+  if exists (select 1 from avvento_punti where giorno = p_giorno and _nome_chiave(name) = _nome_chiave(n) and punteggio is null) then
+    return json_build_object('err', 'RIPARTENZE_FINITE');
+  end if;
+  return json_build_object('err', 'GIA_GIOCATO');
 end $$;
 
 create or replace function avvento_gioca(p_pw text, p_giorno int, p_name text, p_punteggio int) returns json
@@ -2185,10 +2198,10 @@ begin
     tot as (select min(name) as name, sum(punti)::int as punti, count(*)::int as giochi,
               count(*) filter (where pos = 1)::int as primi, min(created_at) as primo
             from pt group by _nome_chiave(name))
-    select json_build_object('oggi', _avvento_oggi(),
+    select json_build_object('oggi', _avvento_oggi(), 'ripartenze_max', _avvento_ripartenze(),
       'giorni', coalesce((select json_agg(json_build_object('giorno', giorno, 'name', name, 'punteggio', punteggio, 'pos', pos, 'punti', punti, 'at', created_at) order by giorno, pos) from pt), '[]'::json),
       'totale', coalesce((select json_agg(json_build_object('name', name, 'punti', punti, 'giochi', giochi, 'primi', primi) order by punti desc, primi desc, primo) from tot), '[]'::json),
-      'giocati', coalesce((select json_agg(json_build_object('giorno', giorno, 'name', name, 'finito', punteggio is not null)) from avvento_punti), '[]'::json)));
+      'giocati', coalesce((select json_agg(json_build_object('giorno', giorno, 'name', name, 'finito', punteggio is not null, 'ripartenze', ripartenze)) from avvento_punti), '[]'::json)));
 end $$;
 
 -- l'amministratore (col suo PIN) si toglie dalla classifica: i suoi eventuali risultati non contano
@@ -2848,11 +2861,11 @@ drop function if exists _ss_admin(uuid, text);
 revoke execute on function _ok, _need, _poll_json, _admin_ok, _admin_try, _rnd, _shuffle, _ss_code, _ss_log, _ss_vietati,
   _ss_match, _ss_cappello, _ss_lettere, _ss_pin, _ss_adm, _event_json, _event_cover_ok, _event_day_ok,
   _data_it, _notifica, _notif_sveglia, _notif_storia, _notif_commento_storia, _notif_post, _notif_evento, _notif_promemoria, _nome_chiave,
-  _att, _att_via, _att_post_like, _att_risposta, _att_cuore, _att_commento_storia, _att_like_foto, _att_commento_foto, _att_evento, _att_commento_evento, _att_voto, _att_cuore_commento, _cuori, _luogo_chi, _luogo_ok, _luogo_tappe, _luogo_percorso, _admin_io, _avvento_oggi, _avvento_max, _avvento_asc, _avvento_min, _avvento_aperta, _medagliere_apre, _medagliere_aperto, _att_medaglia, _avvento_admin, _parola_pulita, _avvento_in_corso, _io from anon, authenticated;
+  _att, _att_via, _att_post_like, _att_risposta, _att_cuore, _att_commento_storia, _att_like_foto, _att_commento_foto, _att_evento, _att_commento_evento, _att_voto, _att_cuore_commento, _cuori, _luogo_chi, _luogo_ok, _luogo_tappe, _luogo_percorso, _admin_io, _avvento_oggi, _avvento_max, _avvento_asc, _avvento_min, _avvento_aperta, _medagliere_apre, _medagliere_aperto, _att_medaglia, _avvento_admin, _parola_pulita, _avvento_in_corso, _avvento_ripartenze, _io from anon, authenticated;
 revoke execute on function _ok, _need, _poll_json, _admin_ok, _admin_try, _rnd, _shuffle, _ss_code, _ss_log, _ss_vietati,
   _ss_match, _ss_cappello, _ss_lettere, _ss_pin, _ss_adm, _event_json, _event_cover_ok, _event_day_ok,
   _data_it, _notifica, _notif_sveglia, _notif_storia, _notif_commento_storia, _notif_post, _notif_evento, _notif_promemoria, _nome_chiave,
-  _att, _att_via, _att_post_like, _att_risposta, _att_cuore, _att_commento_storia, _att_like_foto, _att_commento_foto, _att_evento, _att_commento_evento, _att_voto, _att_cuore_commento, _cuori, _luogo_chi, _luogo_ok, _luogo_tappe, _luogo_percorso, _admin_io, _avvento_oggi, _avvento_max, _avvento_asc, _avvento_min, _avvento_aperta, _medagliere_apre, _medagliere_aperto, _att_medaglia, _avvento_admin, _parola_pulita, _avvento_in_corso, _io from public;
+  _att, _att_via, _att_post_like, _att_risposta, _att_cuore, _att_commento_storia, _att_like_foto, _att_commento_foto, _att_evento, _att_commento_evento, _att_voto, _att_cuore_commento, _cuori, _luogo_chi, _luogo_ok, _luogo_tappe, _luogo_percorso, _admin_io, _avvento_oggi, _avvento_max, _avvento_asc, _avvento_min, _avvento_aperta, _medagliere_apre, _medagliere_aperto, _att_medaglia, _avvento_admin, _parola_pulita, _avvento_in_corso, _avvento_ripartenze, _io from public;
 -- le funzioni della "postina" delle notifiche: solo per la funzione di Supabase (service_role), mai per il sito
 revoke execute on function notif_claim, push_gone, vapid_get, vapid_set from public, anon, authenticated;
 do $$ begin

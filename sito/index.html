@@ -715,6 +715,9 @@ button.chip{cursor:pointer;font-size:16px;padding:10px 15px}
 .avv-pt5 small{font-size:11px;color:var(--muto);font-weight:700}.avv-pt5 b{font:400 24px/1 "Bebas Neue",sans-serif;color:var(--giallo)}
 .avv-nota{margin:6px 0 0;font-size:13px;color:var(--muto);line-height:1.4}
 .avv-uno{margin:12px 0 10px}
+.avv-riparti{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;padding:12px 14px;border-radius:8px;text-align:left;border:1px solid rgba(255,216,107,.6);background:rgba(255,216,107,.1);box-shadow:0 0 14px rgba(255,216,107,.15)}
+.avv-riparti>b{font:400 22px/1.1 "Bebas Neue",sans-serif;letter-spacing:.04em;color:var(--giallo)}
+.avv-riparti span{font-size:14.5px;line-height:1.45}.avv-riparti span b{color:var(--giallo)}
 .avv-storia{margin:14px 0 4px;padding:12px 14px 14px;border-radius:10px;background:#fff8e8;color:#2a1d10;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 0 0 2px rgba(201,162,74,.5)}
 .avv-storia h4{margin:0 0 6px;font:400 22px/1 "Bebas Neue",sans-serif;letter-spacing:.05em;color:#b3392f}
 .avv-storia p{margin:0;font-size:15.5px;line-height:1.5;font-style:italic}.avv-storia b{font-style:normal;color:#8a0d22}
@@ -1196,6 +1199,7 @@ const MSG = {
   FUORI_CLASSIFICA: 'Sei l\'amministratore: non partecipi alla classifica. I giochini li provi dal Laboratorio.',
   GIA_GIOCATO: 'Hai già giocato questa casella: c\'è un solo tentativo.',
   TEMPO_SCADUTO: 'Il risultato è arrivato troppo tardi e non è stato salvato.',
+  RIPARTENZE_FINITE: 'Il gioco si è interrotto troppe volte: il tentativo di questa casella è andato.',
   PUNTEGGIO_NON_VALIDO: 'Risultato non valido.',
   POST_VUOTO: 'Scrivi qualcosa o aggiungi una foto 🙂',
   ALBUM_NON_VUOTO: 'La cartella ha ancora delle foto: prima eliminale.',
@@ -3835,6 +3839,7 @@ const ICO_LUCCHETTO = svg('<rect x="5" y="10.5" width="14" height="10" rx="2"/><
 // Forma: GIOCHI_AVVENTO[n] = { nome, regole (html), unita: ['singolare', 'plurale'], gioca(box, fine) } → fine(risultato) a gioco finito.
 // Classifica di ogni casella (la calcola il database): 5-4-3-2-1 punti ai primi 5, a pari risultato vince chi ha iniziato prima.
 // Un solo tentativo: appena si preme "Gioca" il database lo segna (avvento_inizia), alla fine salva il risultato (avvento_gioca).
+// Se il gioco si interrompe a metà (app chiusa, telefonata…: nessun risultato salvato) si riparte da capo, al massimo 2 volte (ripartenze_max).
 // Il laboratorio dell'amministratore li prova in qualsiasi momento: i risultati in prova non vengono salvati.
 const GIOCHI_AVVENTO = {};
 
@@ -5491,11 +5496,17 @@ function istruzioniHTML(n, g) {
 
 const unitaAvv = (g, r) => g.formato ? g.formato(r) : `${r} ${r === 1 ? g.unita[0] : g.unita[1]}`;
 async function caricaAvvento() { S.avv = await rpc('avvento_classifica'); return S.avv; }
+// il mio tentativo nella casella n: null = mai giocata; resta = quante ripartenze ho ancora se il gioco si era interrotto
+// (col database vecchio, senza ripartenze_max, un gioco interrotto resta perso come prima)
+function mioTentativo(C, n) {
+  const f = ((C && C.giocati) || []).find(x => x.giorno === n && stessaPersona(x.name, S.me));
+  return f ? { ...f, resta: !f.finito && C.ripartenze_max != null ? Math.max(0, C.ripartenze_max - (f.ripartenze || 0)) : 0 } : null;
+}
 function risultatoAvvHTML(C, n, g) {
   const L = C.giorni.filter(x => x.giorno === n), mio = L.find(x => stessaPersona(x.name, S.me));
-  const fatto = (C.giocati || []).find(x => x.giorno === n && stessaPersona(x.name, S.me));
+  const fatto = mioTentativo(C, n);
   return `${mio ? `<div class="avv-ris"><span>Il tuo risultato</span><b>${esc(unitaAvv(g, mio.punteggio))}</b><small>${mio.pos}° posto${mio.punti ? ` · <b>+${mio.punti} punti</b>` : ' · niente punti'}</small></div>`
-      : fatto ? `<div class="avv-ris"><span>Hai già giocato</span><small>${fatto.finito ? 'Risultato 0: niente punti' : 'Il gioco si era interrotto: il tentativo è andato'}</small></div>` : ''}
+      : fatto ? `<div class="avv-ris"><span>Hai già giocato</span><small>${fatto.finito ? 'Risultato 0: niente punti' : C.ripartenze_max ? `Il gioco si è interrotto ${C.ripartenze_max + 1} volte: il tentativo è andato` : 'Il gioco si era interrotto: il tentativo è andato'}</small></div>` : ''}
     <div class="avv-gr"><h4>Classifica della casella ${n}</h4>${L.length ? L.map(x => `<div class="avv-gr-r${x === mio ? ' io' : ''}"><span class="pos">${x.pos}°</span>${avatar(x.name, 's')}<span class="nm">${esc(x.name)}</span><span class="ris">${esc(unitaAvv(g, x.punteggio))}</span><b class="pt">${x.punti ? '+' + x.punti : ''}</b></div>`).join('') : '<p class="muto">Nessuno ha ancora finito questo giochino.</p>'}
     <p class="hint">5, 4, 3, 2 e 1 punti ai primi cinque. A pari risultato vince chi ha giocato prima.</p></div>
     ${ISTRUZIONI_AVV[n] ? `<details class="avv-ist-d"><summary>📋 Come si gioca e come si prendono i punti</summary>${istruzioniHTML(n, g)}</details>` : ''}`;
@@ -5508,22 +5519,27 @@ function apriCasella(n, test) {
     const box = s.querySelector('.avv-gioco'), chiudi = s.querySelector('.avv-chiudi');
     if (!g) { box.innerHTML = `<p class="muto">${test ? 'Questo giochino non è ancora stato creato: quando lo carichiamo lo provi da qui.' : 'Il giochino di questa casella è in arrivo. 🎄'}</p>`; return; }
     const mostra = C => { box.innerHTML = risultatoAvvHTML(C, n, g); chiudi.hidden = false; aggiornaCaselle(); };
-    const intro = () => {
+    // mai giocata → istruzioni e Gioca; gioco interrotto con ripartenze rimaste → si riparte da capo; altrimenti il risultato
+    const decidi = C => { const t = mioTentativo(C, n); if (!t || t.resta) { aggiornaCaselle(); intro(t ? t.resta : 0); } else mostra(C); };
+    const intro = (resta = 0) => {
       chiudi.hidden = false;
-      box.innerHTML = `${istruzioniHTML(n, g)}${storiaHTML(n)}${test ? '' : '<p class="hint avv-uno">⚠️ Hai <b>un solo tentativo</b>: premi Gioca solo quando sei pronto (se chiudi a metà, il tentativo è perso).</p>'}<button class="btn big wide" id="avv-via">${test ? '▶ Prova' : '▶ Gioca'}</button>`;
+      const max = S.avv && S.avv.ripartenze_max;
+      const riparti = resta ? `<div class="avv-riparti"><b>🔄 Il gioco si era interrotto</b><span>Il risultato non è stato salvato: puoi <b>ripartire da capo</b>. ${resta === 1 ? 'È <b>l\'ultima volta</b>' : `Puoi farlo ancora <b>${resta} volte</b>`}: se si interrompe di nuovo, il tentativo è perso.</span></div>` : '';
+      const uno = test ? '' : `<p class="hint avv-uno">⚠️ Hai <b>un solo tentativo</b>: premi ${resta ? 'Riparti' : 'Gioca'} solo quando sei pronto.${resta ? '' : max ? ` Se il gioco si chiude a metà (app chiusa, telefonata…) potrai ripartire da capo, al massimo ${max === 1 ? 'una volta' : max + ' volte'}.` : ' Se chiudi a metà, il tentativo è perso.'}</p>`;
+      box.innerHTML = `${riparti}${istruzioniHTML(n, g)}${storiaHTML(n)}${uno}<button class="btn big wide" id="avv-via">${test ? '▶ Prova' : resta ? '🔄 Riparti' : '▶ Gioca'}</button>`;
       box.querySelector('#avv-via').onclick = async e => {
         e.target.disabled = true;
         if (!test) {
           try { await rpc('avvento_inizia', { p_giorno: n, p_name: S.me }); }
           catch (ex) { box.innerHTML = `<div class="empty">${esc(msg(ex))}</div>`; return; }
         }
-        chiudi.hidden = true;   // durante il gioco niente "Chiudi" (chiudere a metà fa perdere il tentativo)
+        chiudi.hidden = true;   // durante il gioco niente "Chiudi" (chiudere a metà = gioco interrotto: si riparte da capo, ma solo 2 volte)
         const av = s.querySelector('.avv-s'); av.classList.add('in-gioco'); s.scrollTop = 0;   // il gioco deve stare tutto nello schermo
         g.gioca(box, async ris => {
           av.classList.remove('in-gioco');
           if (test) {
             box.innerHTML = `<div class="avv-ris"><span>Prova finita</span><b>${esc(unitaAvv(g, ris))}</b><small>non salvate, non contano</small></div><button class="btn wide" id="avv-ri">Riprova</button>`;
-            chiudi.hidden = false; box.querySelector('#avv-ri').onclick = intro; return;
+            chiudi.hidden = false; box.querySelector('#avv-ri').onclick = () => intro(); return;
           }
           box.innerHTML = '<div class="loading">Salvo il risultato</div>';
           let ultimo = null;
@@ -5531,13 +5547,13 @@ function apriCasella(n, test) {
             try { await rpc('avvento_gioca', { p_giorno: n, p_name: S.me, p_punteggio: ris }); ultimo = null; break; }
             catch (ex) { ultimo = ex; if (ex.message !== 'RETE') break; await new Promise(z => setTimeout(z, 1500 * t)); }
           }
-          try { mostra(await caricaAvvento()); if (ultimo) toast(msg(ultimo), 'err'); drawClassificaAvv(); }
+          try { decidi(await caricaAvvento()); if (ultimo) toast(msg(ultimo), 'err'); drawClassificaAvv(); }   // se non si è salvato (rete, troppo tardi) si può ripartire
           catch (ex) { box.innerHTML = `<div class="empty">${esc(msg(ultimo || ex))}</div>`; chiudi.hidden = false; }
         });
       };
     };
     if (test) return intro();
-    caricaAvvento().then(C => (C.giocati || []).some(x => x.giorno === n && stessaPersona(x.name, S.me)) ? mostra(C) : intro())
+    caricaAvvento().then(decidi)
       .catch(ex => { box.innerHTML = `<div class="empty">${esc(msg(ex))}</div>`; });
   });
 }
@@ -5569,10 +5585,10 @@ function viewAvvento(arg) {
   S.refresh = () => caricaAvvento().then(drawClassificaAvv).catch(e => { S.avvErr = e; drawClassificaAvv(); });
   S.refresh();
 }
-// le caselle già giocate da me: "✓ fatto"
+// le caselle già giocate da me: "✓ fatto" (non quelle col gioco interrotto, che si possono ancora rifare)
 function aggiornaCaselle() {
   const C = S.avv; if (!C) return;
-  document.querySelectorAll('.avv-c').forEach(b => b.classList.toggle('fatta', (C.giocati || []).some(x => x.giorno === +b.dataset.n && stessaPersona(x.name, S.me))));
+  document.querySelectorAll('.avv-c').forEach(b => { const t = mioTentativo(C, +b.dataset.n); b.classList.toggle('fatta', !!t && !t.resta); });
 }
 function drawClassificaAvv() {
   const el = $('#avv-cl'); if (!el) return;
@@ -6338,8 +6354,13 @@ function creaDemo() {
     avvento_inizia: a => {
       need(a); const n = clean(a.p_name, 30); if (!n) throw err('NOME_VUOTO');
       const x = demoAvvAperta(a.p_giorno, n); if (x) return { err: x };
-      if (D.avv.some(p => p.giorno === a.p_giorno && stessaPersona(p.name, n))) return { err: 'GIA_GIOCATO' };
-      D.avv.push({ giorno: a.p_giorno, name: n, punteggio: null, created_at: t(0) }); return { ok: true };
+      const p = D.avv.find(p => p.giorno === a.p_giorno && stessaPersona(p.name, n));
+      if (p) {   // gioco interrotto: si riparte da capo, al massimo 2 volte
+        if (p.punteggio != null) return { err: 'GIA_GIOCATO' };
+        if (p.ripartenze >= 2) return { err: 'RIPARTENZE_FINITE' };
+        p.ripartenze++; p.created_at = t(0); return { ok: true, ripartenza: true };
+      }
+      D.avv.push({ giorno: a.p_giorno, name: n, punteggio: null, created_at: t(0), ripartenze: 0 }); return { ok: true };
     },
     avvento_gioca: a => {
       need(a); if (a.p_punteggio == null || a.p_punteggio < 0 || a.p_punteggio > ({ 1: 150, 2: 200, 3: 1500, 4: 4200, 5: 60, 6: 100, 7: 40, 8: 40, 9: 2500, 10: 3500, 11: 1200, 12: 20000, 13: 5999, 14: 1500, 15: 150, 16: 60, 17: 310, 18: 5999, 19: 10999 }[a.p_giorno] || 100000) || (a.p_punteggio > 0 && a.p_punteggio < ({ 3: 30, 4: 40, 9: 30, 10: 40, 11: 30, 12: 500, 13: 1000, 18: 1000, 19: 1000 }[a.p_giorno] || 0))) throw err('PUNTEGGIO_NON_VALIDO');
@@ -6355,7 +6376,7 @@ function creaDemo() {
       const tot = new Map();
       for (const x of giorni) { const k = chiaveNome(x.name), v = tot.get(k) || { name: x.name, punti: 0, giochi: 0, primi: 0, primo: x.at }; v.punti += x.punti; v.giochi++; if (x.pos === 1) v.primi++; if (x.at < v.primo) v.primo = x.at; tot.set(k, v); }
       const totale = [...tot.values()].sort((x, y) => y.punti - x.punti || y.primi - x.primi || (x.primo < y.primo ? -1 : 1)).map(({ primo, ...v }) => v);
-      return { oggi: null, giorni, totale, giocati: D.avv.map(p => ({ giorno: p.giorno, name: p.name, finito: p.punteggio != null })) };
+      return { oggi: null, ripartenze_max: 2, giorni, totale, giocati: D.avv.map(p => ({ giorno: p.giorno, name: p.name, finito: p.punteggio != null, ripartenze: p.ripartenze || 0 })) };
     },
     avvento_fuori: a => { need(a); const x = admG(a.p_admin); if (x) return { err: x }; D.avvFuori.add(chiaveNome(a.p_name)); return { ok: true }; },
     attivita_list: a => { need(a); return { viste: D.attViste[String(a.p_name).toLowerCase()] || null, items: D.att.slice().sort(desc) }; },

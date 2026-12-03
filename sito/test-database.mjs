@@ -641,9 +641,10 @@ await q(`delete from app_config where k in ('notif_url','notif_key','vapid_pub',
   await oggi('2026-12-03')
   ok((await inizia(4,'Giulia')).err==='CASELLA_CHIUSA' && (await inizia(3,'Giulia')).ok===true,'il 3 dicembre: la 4 è chiusa, la 3 si gioca')
   await q('delete from avvento_punti where true')
-  ok((await inizia(1,'Giulia')).ok===true && (await inizia(1,'giulia')).err==='GIA_GIOCATO','un solo tentativo per casella (anche scrivendo il nome diverso)')
+  ok((await inizia(1,'Giulia')).ok===true,'Giulia preme Gioca')
   ok((await err('select avvento_gioca($1,$2,$3,$4)',[PW,1,'Giulia',151]))==='PUNTEGGIO_NON_VALIDO','risultato impossibile (più di 15 scatti al secondo) rifiutato')
   ok((await gioca(1,'Giulia',40)).ok===true && (await gioca(1,'Giulia',45)).err==='GIA_GIOCATO','risultato salvato una volta sola')
+  ok((await inizia(1,'giulia')).err==='GIA_GIOCATO','un solo tentativo per casella: col risultato salvato non si riparte (anche scrivendo il nome diverso)')
   ok((await gioca(1,'Paolo',30)).err==='TEMPO_SCADUTO','risultato senza aver iniziato: rifiutato')
   for (const [n, p] of [['Marco',52],['Sara',40],['Luca',30],['Anna',25],['Paolo',20],['Fede',0]]) { await inizia(1,n); await gioca(1,n,p) }
   await inizia(1,'Elena')   // inizia e chiude a metà
@@ -651,9 +652,25 @@ await q(`delete from app_config where k in ('notif_url','notif_key','vapid_pub',
   let c = await classifica(), g1 = c.giorni.filter(x=>x.giorno===1)
   ok(g1.map(x=>`${x.name}:${x.punteggio}:${x.punti}`).join()==='Marco:52:5,Giulia:40:4,Sara:40:3,Luca:30:2,Anna:25:1,Paolo:20:0',
     'casella 1: Marco 5 punti, Giulia 4 (pari con Sara ma ha giocato prima), Sara 3, Luca 2, Anna 1, Paolo 0; chi ha fatto 0 o non ha finito non è in classifica')
-  ok((await inizia(1,'Elena')).err==='GIA_GIOCATO','Elena aveva chiuso a metà: non può riprovare')
+  // gioco interrotto (app chiusa a metà): si riparte da capo, al massimo 2 volte (Ricky, 3/12/2026)
+  ok(c.ripartenze_max===2 && c.giocati.find(x=>x.giorno===1&&x.name==='Elena').finito===false && c.giocati.find(x=>x.giorno===1&&x.name==='Elena').ripartenze===0,
+    'la classifica dice che Elena ha un gioco interrotto (0 ripartenze su 2)')
+  await q(`update avvento_punti set created_at = now() - interval '1 hour' where name = 'Elena'`)
+  let r = await inizia(1,'ELENA')
+  ok(r.ok===true && r.ripartenza===true,'Elena aveva chiuso a metà: riparte da capo (anche un\'ora dopo)')
+  ok((await one(`select json_build_object('r', ripartenze, 'nuovo', created_at > now() - interval '1 minute') from avvento_punti where name = 'Elena'`)).r===1
+    && (await one(`select json_build_object('r', ripartenze, 'nuovo', created_at > now() - interval '1 minute') from avvento_punti where name = 'Elena'`)).nuovo===true,'la ripartenza è contata e l\'ora d\'inizio è quella nuova')
+  ok((await inizia(1,'Elena')).ripartenza===true,'si interrompe di nuovo: seconda ripartenza')
+  ok((await inizia(1,'Elena')).err==='RIPARTENZE_FINITE','alla terza interruzione basta: RIPARTENZE_FINITE')
+  ok((await classifica()).giocati.find(x=>x.name==='Elena').ripartenze===2 && !(await classifica()).giorni.some(x=>x.name==='Elena'),'Elena: 2 ripartenze usate, niente risultato e niente classifica')
+  ok((await gioca(1,'Elena',33)).ok===true,'…ma il risultato dell\'ultima partita (entro 3 minuti) vale')
+  ok((await inizia(1,'Elena')).err==='GIA_GIOCATO','col risultato salvato: GIA_GIOCATO (non RIPARTENZE_FINITE)')
+  await q(`delete from avvento_punti where name = 'Elena'`)
   await inizia(2,'Luca'); await q(`update avvento_punti set created_at = now() - interval '5 minutes' where giorno = 2`)
   ok((await gioca(2,'Luca',10)).err==='TEMPO_SCADUTO','risultato arrivato troppo tardi (più di 3 minuti): rifiutato')
+  ok((await inizia(2,'Luca')).ripartenza===true && (await gioca(2,'Luca',10)).ok===true,'dopo il risultato arrivato tardi Luca riparte e questa volta viene salvato')
+  await q(`delete from avvento_punti where giorno = 2 and name = 'Luca'`)
+  { await db.exec('set role anon'); let no = false; try { await db.query('select _avvento_ripartenze()') } catch (e) { no = /permission/.test(e.message) } finally { await db.exec('reset role') } ok(no,'_avvento_ripartenze è privata') }
   await inizia(2,'Sara'); await gioca(2,'Sara',9)
   c = await classifica()
   ok(c.totale.find(x=>x.name==='Sara').punti===8 && c.totale.find(x=>x.name==='Sara').giochi===2,
