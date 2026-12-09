@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aggiorna il database · Pippeghi 24/7</title>
+<meta name="robots" content="noindex">
+<style>
+  /* pagina per Ricky: copia installa.sql con un tocco e incollalo nel SQL Editor di Supabase */
+  :root { --bg: #0b0f24; --card: #141a3a; --testo: #eef1ff; --muto: #9aa3c7; --menta: #46f5c0; --rosa: #ff3ea5; --giallo: #ffd86b; --rosso: #ff5d6c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--testo); font: 17px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 16px 40px; }
+  h1 { font-size: 26px; margin: 0 0 4px; color: var(--rosa); text-shadow: 0 0 12px rgba(255,62,165,.5); }
+  .sub { color: var(--muto); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid rgba(70,245,192,.25); border-radius: 8px; padding: 16px; margin: 0 0 14px; }
+  .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--rosa); color: #fff; font-weight: 800; margin-right: 8px; flex: none; }
+  .passo { display: flex; align-items: flex-start; gap: 4px; margin: 0 0 10px; }
+  .passo:last-child { margin: 0; }
+  button, .btn { display: block; width: 100%; padding: 18px 14px; border-radius: 6px; border: 2px solid var(--menta); background: rgba(70,245,192,.12); color: var(--menta); font-family: inherit; font-weight: 800; font-size: 18px; line-height: 1.2; text-transform: uppercase; letter-spacing: .04em; text-align: center; text-decoration: none; cursor: pointer; }
+  button:disabled { opacity: .45; }
+  .btn.rosa { border-color: var(--rosa); color: var(--rosa); background: rgba(255,62,165,.1); }
+  #stato { margin: 10px 0 0; color: var(--muto); font-size: 15px; text-align: center; min-height: 1.5em; }
+  #stato.ok { color: var(--menta); font-weight: 700; }
+  #stato.err { color: var(--rosso); font-weight: 700; }
+  textarea { width: 100%; height: 160px; margin-top: 10px; border-radius: 6px; border: 1px solid var(--muto); background: #070a1a; color: var(--testo); font: 12px/1.3 ui-monospace, Menlo, monospace; }
+  b.g { color: var(--giallo); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Aggiorna il database</h1>
+  <p class="sub">Copia il codice e incollalo su Supabase.</p>
+
+  <div class="card">
+    <div class="passo"><span class="n">1</span><span>Tocca il bottone qui sotto: il codice viene copiato.</span></div>
+    <button id="copia" disabled>📋 Copia il codice</button>
+    <p id="stato">Carico il codice…</p>
+    <textarea id="testo" hidden readonly></textarea>
+  </div>
+
+  <div class="card">
+    <div class="passo"><span class="n">2</span><span>Apri Supabase (si apre direttamente una query nuova e vuota nel <b>SQL Editor</b>).</span></div>
+    <a class="btn rosa" href="https://supabase.com/dashboard/project/hiypieuddqkwefifiqqc/sql/new" target="_blank" rel="noopener">Apri Supabase ↗</a>
+  </div>
+
+  <div class="card">
+    <div class="passo"><span class="n">3</span><span>Nel riquadro vuoto: tieni premuto → <b>Incolla</b>.</span></div>
+    <div class="passo"><span class="n">4</span><span>Premi <b class="g">Run</b>. Se avvisa di operazioni "pericolose" (<i>destructive operation</i>), conferma: non cancella niente.</span></div>
+    <div class="passo"><span class="n">5</span><span>Quando in basso compare <b>Success</b>, scrivi a Claude <b>"fatto"</b>.</span></div>
+  </div>
+</main>
+<script>
+  const btn = document.getElementById('copia'), stato = document.getElementById('stato'), area = document.getElementById('testo');
+  let codice = '';
+  const di = (t, c = '') => { stato.textContent = t; stato.className = c; };
+  fetch('installa.sql?v=' + Date.now(), { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(t => {
+      codice = t;
+      const v = (t.match(/db_versione\(\)[^\n]*select '(\d{4})-(\d\d)-(\d\d)'/) || []).slice(1);
+      di(`Pronto: ${t.split('\n').length.toLocaleString('it-IT')} righe${v.length ? ` · versione del ${+v[2]}/${+v[1]}/${v[0]}` : ''}`);
+      btn.disabled = false;
+    })
+    .catch(() => di('Non riesco a caricare il codice: controlla internet e ricarica la pagina.', 'err'));
+  // se il telefono non lascia copiare da solo: il codice compare nel riquadro, già selezionato
+  const aMano = () => {
+    area.hidden = false; area.value = codice; area.focus(); area.setSelectionRange(0, codice.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    di(ok ? '✅ Copiato! Ora passa al punto 2.' : 'Tieni premuto nel riquadro qui sotto → Seleziona tutto → Copia.', ok ? 'ok' : 'err');
+  };
+  btn.onclick = async () => {
+    if (!codice) return;
+    try { await navigator.clipboard.writeText(codice); area.hidden = true; di('✅ Copiato! Ora passa al punto 2.', 'ok'); btn.textContent = '📋 Copia di nuovo'; }
+    catch (e) { aMano(); }
+  };
+</script>
+</body>
+</html>
