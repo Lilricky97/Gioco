@@ -1200,6 +1200,7 @@ const MSG = {
   GIA_GIOCATO: 'Hai già giocato questa casella: c\'è un solo tentativo.',
   TEMPO_SCADUTO: 'Il risultato è arrivato troppo tardi e non è stato salvato.',
   RIPARTENZE_FINITE: 'Il gioco si è interrotto troppe volte: il tentativo di questa casella è andato.',
+  NIENTE_DA_RIFARE: 'Non risulta che abbia giocato questa casella.',
   PUNTEGGIO_NON_VALIDO: 'Risultato non valido.',
   POST_VUOTO: 'Scrivi qualcosa o aggiungi una foto 🙂',
   ALBUM_NON_VUOTO: 'La cartella ha ancora delle foto: prima eliminale.',
@@ -1458,7 +1459,7 @@ function sheet(html, mount, onClose) {
     setTimeout(() => { ov.remove(); sblocca(); }, 180);
     onClose && onClose();
   };
-  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  ov.addEventListener('click', e => { if (e.target === ov && !ov.classList.contains('fermo')) close(); });   // "fermo" = durante un giochino un tocco fuori non lo chiude
   ov.querySelectorAll('[data-close]').forEach(b => b.onclick = close);
   mount && mount(ov.querySelector('.sheet'), close);
   return close;
@@ -5534,9 +5535,30 @@ function apriCasella(n, test) {
           catch (ex) { box.innerHTML = `<div class="empty">${esc(msg(ex))}</div>`; return; }
         }
         chiudi.hidden = true;   // durante il gioco niente "Chiudi" (chiudere a metà = gioco interrotto: si riparte da capo, ma solo 2 volte)
-        const av = s.querySelector('.avv-s'); av.classList.add('in-gioco'); s.scrollTop = 0;   // il gioco deve stare tutto nello schermo
-        g.gioca(box, async ris => {
-          av.classList.remove('in-gioco');
+        const av = s.querySelector('.avv-s'), ov = s.closest('.ov'); av.classList.add('in-gioco'); s.scrollTop = 0;   // il gioco deve stare tutto nello schermo
+        if (!test) ov.classList.add('fermo');   // un tocco fuori dal riquadro (capita, nei giochi veloci) non chiude il gioco
+        const area = document.createElement('div'); box.replaceChildren(area);   // il gioco vive qui dentro: tolto questo, il gioco si ferma
+        let finita = false;
+        const smetti = () => { finita = true; av.classList.remove('in-gioco'); ov.classList.remove('fermo'); document.removeEventListener('visibilitychange', nascosto); };
+        // app chiusa o messa da parte durante il gioco (telefonata, cambio app, schermo spento): il gioco si ferma e il risultato
+        // non conta, così al ritorno si riparte da capo (prima il gioco riprendeva col tempo già finito e salvava un risultato a metà)
+        const nascosto = () => {
+          if (!document.hidden || finita) return;
+          if (!box.isConnected) return smetti();
+          smetti(); area.remove(); box.innerHTML = '<div class="loading">Il gioco si è interrotto</div>';
+          const torna = () => {
+            if (document.hidden) return;
+            document.removeEventListener('visibilitychange', torna);
+            if (!box.isConnected) return;
+            caricaAvvento().then(C => { decidi(C); toast('Sei uscito dall\'app durante il gioco: si è interrotto ⏸'); })
+              .catch(ex => { box.innerHTML = `<div class="empty">${esc(msg(ex))}</div>`; chiudi.hidden = false; });
+          };
+          document.addEventListener('visibilitychange', torna);
+        };
+        if (!test) document.addEventListener('visibilitychange', nascosto);
+        g.gioca(area, async ris => {
+          if (finita) return;   // gioco interrotto: il risultato non conta
+          smetti();
           if (test) {
             box.innerHTML = `<div class="avv-ris"><span>Prova finita</span><b>${esc(unitaAvv(g, ris))}</b><small>non salvate, non contano</small></div><button class="btn wide" id="avv-ri">Riprova</button>`;
             chiudi.hidden = false; box.querySelector('#avv-ri').onclick = () => intro(); return;
@@ -5608,6 +5630,34 @@ function caselleDi(nome) {
     <div class="med-ult">${G.map(x => { const g = GIOCHI_AVVENTO[x.giorno]; return `<div class="med-r"><span class="avv-mini" style="--k:${AVV_COL[AVV_ORDINE.indexOf(x.giorno) % AVV_COL.length]}">${x.giorno}</span><span class="med-rb"><b>${esc(g ? g.nome : 'Casella ' + x.giorno)}</b><span>${esc(g ? unitaAvv(g, x.punteggio) : String(x.punteggio))} · ${x.pos}° posto</span></span><b class="avv-pt">${x.punti ? '+' + x.punti : '0'}</b></div>`; }).join('') || '<p class="muto">Ancora nessun giochino finito.</p>'}</div>
     <div class="row end"><button class="btn" data-close>Ok</button></div></div>`);
 }
+// chi ha giocato una casella (risultato, 0 o gioco interrotto) e "Fai rigiocare": se a qualcuno è andato storto qualcosa
+// (gioco bloccato, risultato non salvato…) l'amministratore cancella il suo tentativo e quella persona la rigioca da capo (Ricky, 9/12/2026)
+function giocatoriLab(n) {
+  const g = GIOCHI_AVVENTO[n];
+  sheet(`<div class="lab-g"><h3>Casella ${n} · chi ha giocato</h3><p class="muto" style="margin-top:-4px">Se a qualcuno il gioco è andato storto (si è bloccato, non ha salvato…), tocca <b>↺ Fai rigiocare</b>: il suo tentativo viene cancellato e può giocarla di nuovo da capo.</p>
+    <div class="med-ult lab-gl"><div class="loading">Carico</div></div><div class="row end"><button class="btn" data-close>Ok</button></div></div>`, s => {
+    const el = s.querySelector('.lab-gl');
+    const disegna = C => {
+      if (!el.isConnected) return;
+      const R = (C.giorni || []).filter(x => x.giorno === n);
+      const L = (C.giocati || []).filter(x => x.giorno === n).map(x => ({ ...x, r: R.find(y => stessaPersona(y.name, x.name)) }))
+        .sort((a, b) => (a.r ? a.r.pos : 999) - (b.r ? b.r.pos : 999) || a.name.localeCompare(b.name, 'it'));
+      el.innerHTML = L.map(x => {
+        const stato = x.r ? `${x.r.pos}° posto · ${unitaAvv(g, x.r.punteggio)}` : x.finito ? 'risultato 0 · non in classifica'
+          : `⏸ gioco interrotto${x.ripartenze ? ` · è già ripartito ${x.ripartenze === 1 ? '1 volta' : x.ripartenze + ' volte'}` : ''}`;
+        return `<div class="med-r">${avatar(x.name, 's')}<span class="med-rb"><b>${esc(x.name)}</b><span>${esc(stato)}</span></span><button class="btn ghost xs" data-rigioca="${esc(x.name)}">↺ Fai rigiocare</button></div>`;
+      }).join('') || '<p class="muto">Nessuno ha ancora giocato questa casella.</p>';
+      el.querySelectorAll('[data-rigioca]').forEach(b => b.onclick = async () => {
+        const chi = b.dataset.rigioca;
+        if (!await ask(`Far rigiocare ${chi}?`, `Il suo tentativo nella casella ${n} viene cancellato (anche il risultato, se c'è) e potrà giocarla di nuovo da capo. Diglielo tu!`, 'Fai rigiocare')) return;
+        b.disabled = true;
+        try { await rpc('avvento_rigioca', { p_author: S.me, p_admin: adminPin() || null, p_name: chi, p_giorno: n }); toast(`Fatto: ${chi} può rigiocare la casella ${n} 🔄`); disegna(await caricaAvvento()); drawClassificaAvv(); }
+        catch (ex) { b.disabled = false; toast(msg(ex), 'err'); }
+      });
+    };
+    caricaAvvento().then(disegna).catch(ex => { el.innerHTML = `<p class="muto">${esc(msg(ex))}</p>`; });
+  });
+}
 // laboratorio: solo per l'amministratore (chiede il PIN amministratore). Tutte le caselle si provano subito, i punti non contano
 function viewLab() {
   if (!adminPin()) {
@@ -5625,17 +5675,18 @@ function viewLab() {
   if (store.get('avvfuori') !== S.me) rpc('avvento_fuori', { p_admin: adminPin(), p_name: S.me }).then(() => store.set('avvfuori', S.me)).catch(() => {});
   const oggi = giornoAvvento(), fatti = Object.keys(GIOCHI_AVVENTO).length;
   $('#view').innerHTML = `<button class="back" data-go="#avvento">‹ Avvento</button><h1 class="neon m">Laboratorio</h1>
-    <p class="intro">Solo tu lo vedi. Qui provi ogni giochino anche prima del suo giorno: gli altri vedono la casella chiusa fino al giorno giusto. I risultati fatti qui non vengono salvati e tu non sei in classifica.</p>
+    <p class="intro">Solo tu lo vedi. Qui provi ogni giochino anche prima del suo giorno: gli altri vedono la casella chiusa fino al giorno giusto. I risultati fatti qui non vengono salvati e tu non sei in classifica. Con <b>👥</b> vedi chi ha giocato una casella e, se a qualcuno è andato storto qualcosa, lo fai <b>rigiocare</b>.</p>
     <div class="avv-stato">🧩 Giochini pronti: <b>${fatti} su 19</b></div>
     <div class="lab">${Array.from({ length: 19 }, (_, i) => i + 1).map(n => {
       const g = GIOCHI_AVVENTO[n], k = AVV_COL[AVV_ORDINE.indexOf(n) % AVV_COL.length];
       const stato = n < oggi || oggi === 99 ? 'già aperta per tutti' : n === oggi ? 'si apre oggi per tutti' : `gli altri la vedono dal ${n} dicembre`;
       return `<div class="lab-r${g ? ' pronto' : ''}"><span class="lab-n" style="--k:${k}">${n}</span><span class="lab-t"><b>${g ? esc(g.nome) : 'Giochino da creare'}</b><small>${stato}</small></span>
-        ${PAROLE_AVV.includes(n) ? `<button class="btn ghost xs" data-parole="${n}">✏️ Parole</button>` : ''}${QUIZ_AVV.includes(n) ? `<button class="btn ghost xs" data-quiz="${n}">✏️ Domande</button>` : ''}<button class="btn ghost xs" data-prova="${n}">▶ Prova</button></div>`;
+        ${PAROLE_AVV.includes(n) ? `<button class="btn ghost xs" data-parole="${n}">✏️ Parole</button>` : ''}${QUIZ_AVV.includes(n) ? `<button class="btn ghost xs" data-quiz="${n}">✏️ Domande</button>` : ''}${g && oggi && n <= oggi ? `<button class="btn ghost xs" data-gioc="${n}" aria-label="Chi ha giocato la casella ${n}" title="Chi ha giocato">👥</button>` : ''}<button class="btn ghost xs" data-prova="${n}">▶ Prova</button></div>`;
     }).join('')}</div>`;
   $('#view').querySelectorAll('[data-prova]').forEach(b => b.onclick = () => apriCasella(+b.dataset.prova, true));
   $('#view').querySelectorAll('[data-parole]').forEach(b => b.onclick = () => paroleLab(+b.dataset.parole));
   $('#view').querySelectorAll('[data-quiz]').forEach(b => b.onclick = () => quizLab(+b.dataset.quiz));
+  $('#view').querySelectorAll('[data-gioc]').forEach(b => b.onclick = () => giocatoriLab(+b.dataset.gioc));
   $('#view').insertAdjacentHTML('afterbegin', barraAdmin('avvento'));
 }
 
@@ -6379,6 +6430,11 @@ function creaDemo() {
       return { oggi: null, ripartenze_max: 2, giorni, totale, giocati: D.avv.map(p => ({ giorno: p.giorno, name: p.name, finito: p.punteggio != null, ripartenze: p.ripartenze || 0 })) };
     },
     avvento_fuori: a => { need(a); const x = admG(a.p_admin); if (x) return { err: x }; D.avvFuori.add(chiaveNome(a.p_name)); return { ok: true }; },
+    avvento_rigioca: a => {
+      need(a); if (!a.p_admin) throw err('NON_AUTORIZZATO'); const x = admG(a.p_admin); if (x) return { err: x };
+      const prima = D.avv.length; D.avv = D.avv.filter(p => !(p.giorno === a.p_giorno && stessaPersona(p.name, a.p_name)));
+      return D.avv.length < prima ? { ok: true } : { err: 'NIENTE_DA_RIFARE' };
+    },
     attivita_list: a => { need(a); return { viste: D.attViste[String(a.p_name).toLowerCase()] || null, items: D.att.slice().sort(desc) }; },
     attivita_nuove: a => { need(a); const v = D.attViste[String(a.p_name).toLowerCase()]; return D.att.filter(x => !v || x.created_at > v).length; },
     attivita_viste: a => { need(a); const k = String(a.p_name).toLowerCase(), f = a.p_fino || t(0); if (!D.attViste[k] || f > D.attViste[k]) D.attViste[k] = f; return { ok: true }; },

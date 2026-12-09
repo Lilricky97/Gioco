@@ -1419,7 +1419,47 @@ const anD = await dicembre('Anna')   // Anna si interrompe 3 volte: basta
 ok((await anD.evaluate(async () => { const r = []; for (let i = 0; i < 4; i++) { try { const x = await rpc('avvento_inizia', { p_giorno: 1, p_name: S.me }); r.push(x.ripartenza ? 'R' : 'ok') } catch (e) { r.push(e.message) } } return r.join() })) === 'ok,R,R,RIPARTENZE_FINITE', 'database: si parte, si riparte 2 volte, poi RIPARTENZE_FINITE')
 await anD.click('.avv-c.oggi'); await anD.waitForSelector('.avv-ris')
 ok(await anD.locator('#avv-via').count() === 0 && (await anD.textContent('.avv-ris')).includes('interrotto 3 volte'), 'dopo 3 interruzioni la casella dice che il tentativo è andato (niente Gioca)')
-for (const p of [giuD, marD, ricD, saD, anD]) await p.close()
+// app messa da parte durante il gioco (telefonata, cambio app, schermo spento): prima il gioco riprendeva col tempo finito e
+// salvava il risultato a metà; ora si ferma, non salva niente e al ritorno si riparte da capo (Ricky, 9/12/2026)
+const luD = await dicembre('Luca')
+const vista = (p, nascosta) => p.evaluate(h => {
+  Object.defineProperty(document, 'hidden', { value: h, configurable: true }); Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true })
+  document.dispatchEvent(new Event('visibilitychange'))
+}, nascosta)
+await luD.click('.avv-c.oggi'); await luD.waitForSelector('#avv-via'); await luD.click('#avv-via')
+await luD.waitForSelector('.cam-scatta:not([disabled])', { timeout: 10000 })
+for (let i = 0; i < 3; i++) { await luD.click('.cam-scatta'); await luD.waitForTimeout(40) }
+await luD.evaluate(() => document.querySelector('.ov').click()); await luD.waitForTimeout(400)   // un tocco fuori dal riquadro
+ok(await luD.locator('.cam-scatta').count() === 1, 'durante il gioco un tocco fuori dal riquadro non chiude il gioco')
+await vista(luD, true); await luD.waitForTimeout(11500); await vista(luD, false)   // via dall'app per più dei 10 secondi del gioco
+await luD.waitForSelector('.avv-riparti', { timeout: 15000 })
+ok((await luD.textContent('.avv-riparti')).includes('ancora 2 volte') && (await luD.textContent('#avv-via')).includes('Riparti'), 'Luca esce dall\'app a metà gioco: al ritorno il gioco si è interrotto e può ripartire da capo')
+ok(await luD.evaluate(() => S.avv.giocati.some(x => x.giorno === 1 && stessaPersona(x.name, S.me) && !x.finito)), '…e il risultato a metà (3 foto) non è stato salvato')
+await shot(luD, '51-avvento-interrotto')
+await luD.click('#avv-via'); await luD.waitForSelector('.cam-scatta:not([disabled])', { timeout: 10000 })
+for (let i = 0; i < 5; i++) { await luD.click('.cam-scatta'); await luD.waitForTimeout(40) }
+await luD.waitForSelector('.avv-ris', { timeout: 20000 })
+ok((await luD.textContent('.avv-ris')).includes('5 foto'), 'ripartito, Luca finisce il gioco: 5 foto salvate')
+// "Fai rigiocare": l'amministratore cancella il tentativo di chi ha avuto problemi (Ricky, 9/12/2026)
+await ricD.click('.sheet [data-close]'); await ricD.waitForFunction(() => !document.querySelector('.ov'))
+await ricD.evaluate(() => { location.hash = '#avvento/lab' }); await ricD.waitForSelector('[data-gioc="1"]')
+ok(await ricD.locator('[data-gioc="2"]').count() === 0, 'Laboratorio: "👥 chi ha giocato" solo per le caselle già aperte')
+await ricD.click('[data-gioc="1"]'); await ricD.waitForSelector('.lab-gl [data-rigioca]')
+const listaG = await ricD.textContent('.lab-gl')
+ok(listaG.includes('1° posto · 20 foto') && listaG.includes('Anna') && listaG.includes('gioco interrotto · è già ripartito 2 volte'), 'Ricky vede chi ha giocato la casella 1: Marco 1° con 20 foto, Anna col gioco interrotto (già ripartita 2 volte)')
+await shot(ricD, '52-avvento-rigioca')
+const primaG = await ricD.locator('.lab-gl [data-rigioca]').count()
+await ricD.click('.lab-gl [data-rigioca="Anna"]'); await ricD.waitForSelector('.sheet [data-ok]'); await ricD.click('.sheet [data-ok]')
+await ricD.waitForFunction(() => !document.querySelector('.lab-gl [data-rigioca="Anna"]'))
+ok(await ricD.locator('.lab-gl [data-rigioca]').count() === primaG - 1, 'Ricky fa rigiocare Anna: sparisce dall\'elenco')
+await anD.click('.sheet [data-close]'); await anD.waitForFunction(() => !document.querySelector('.ov'))
+await anD.click('.avv-c.oggi'); await anD.waitForSelector('#avv-via')
+ok((await anD.textContent('#avv-via')).includes('Gioca') && await anD.locator('.avv-riparti').count() === 0, 'Anna riapre la casella: può giocarla di nuovo da capo')
+await anD.click('#avv-via'); await anD.waitForSelector('.cam-scatta:not([disabled])', { timeout: 10000 })
+for (let i = 0; i < 4; i++) { await anD.click('.cam-scatta'); await anD.waitForTimeout(40) }
+await anD.waitForSelector('.avv-ris', { timeout: 20000 })
+ok((await anD.textContent('.avv-ris')).includes('4 foto'), '…e il suo risultato (4 foto) viene salvato')
+for (const p of [giuD, marD, ricD, saD, anD, luD]) await p.close()
 await fetch(BASE + '/__prova/oggi', { method: 'POST', body: JSON.stringify({}) })
 
 ok(errori.length === 0, 'nessun errore JavaScript' + (errori.length ? ': ' + errori.join(' | ') : ''))

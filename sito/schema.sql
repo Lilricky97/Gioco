@@ -392,7 +392,7 @@ language sql immutable as $$ select left(btrim(coalesce(t,'')), maxlen) $$;
 -- ---------- accesso e membri ----------
 -- data dell'ultimo aggiornamento del database (senza password: dice solo questa data). Serve a controllare da fuori che installa.sql sia stato ricopiato:
 -- aggiornarla ogni volta che cambia schema.sql
-create or replace function db_versione() returns text language sql immutable as $$ select '2026-12-03' $$;
+create or replace function db_versione() returns text language sql immutable as $$ select '2026-12-09' $$;
 
 create or replace function check_pw(p_pw text) returns boolean
 language sql stable security definer set search_path = public, extensions as $$ select _ok(p_pw) $$;
@@ -2217,6 +2217,21 @@ begin
   return json_build_object('ok', true);
 end $$;
 
+-- "Fai rigiocare" (Ricky, 9/12/2026: "non si riescono a rigiocare se qualcosa va male"): l'amministratore cancella il tentativo
+-- di una persona in una casella (risultato e ripartenze compresi): quella persona può giocarla di nuovo da capo
+create or replace function avvento_rigioca(p_pw text, p_author text, p_admin text, p_name text, p_giorno int) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare x text;
+begin
+  perform _need(p_pw); perform _io(p_author);
+  if not _admin_io() and coalesce(p_admin, '') = '' then raise exception 'NON_AUTORIZZATO'; end if;
+  x := _admin_try(p_admin);
+  if x is not null then return json_build_object('err', x); end if;
+  delete from avvento_punti where giorno = p_giorno and _nome_chiave(name) = _nome_chiave(p_name);
+  if not found then return json_build_object('err', 'NIENTE_DA_RIFARE'); end if;
+  return json_build_object('ok', true);
+end $$;
+
 -- ---------- MAPPA PIPPEGOSA: i posti dove siamo stati insieme (Ricky, 17/11/2026) ----------
 -- Per ogni posto: nome, punto sulla mappa, paese (nome + codice per la bandierina), quando (anno e mese facoltativi), chi c'era.
 create table if not exists luoghi (
@@ -2854,7 +2869,7 @@ grant execute on function check_pw, members_list, member_add, presenza, accesso_
   ss_me, ss_admit, ss_status, ss_tabella, ss_bought, ss_ask, ss_inbox, ss_answer,
   events_list, event_get, event_add, event_edit, event_del, event_rsvp, event_comment_add, event_comment_del,
   event_date_vote, event_fix_date, push_key, push_subscribe, push_unsubscribe, attivita_list, attivita_nuove, attivita_viste,
-  avvento_inizia, avvento_gioca, avvento_classifica, avvento_fuori, comment_like,
+  avvento_inizia, avvento_gioca, avvento_classifica, avvento_fuori, avvento_rigioca, comment_like,
   luoghi_list, luogo_add, luogo_edit, luogo_cero, luogo_del, medagliere, medaglia_add, medaglia_del,
   parole_top, avvento_parole_set, avvento_parole_edit, avvento_parole, avvento_chi, avvento_quiz_set, avvento_quiz_edit, avvento_quiz to anon, authenticated;
 drop function if exists _ss_admin(uuid, text);

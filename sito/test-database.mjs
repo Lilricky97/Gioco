@@ -665,6 +665,17 @@ await q(`delete from app_config where k in ('notif_url','notif_key','vapid_pub',
   ok((await classifica()).giocati.find(x=>x.name==='Elena').ripartenze===2 && !(await classifica()).giorni.some(x=>x.name==='Elena'),'Elena: 2 ripartenze usate, niente risultato e niente classifica')
   ok((await gioca(1,'Elena',33)).ok===true,'…ma il risultato dell\'ultima partita (entro 3 minuti) vale')
   ok((await inizia(1,'Elena')).err==='GIA_GIOCATO','col risultato salvato: GIA_GIOCATO (non RIPARTENZE_FINITE)')
+  // "Fai rigiocare" (Ricky, 9/12/2026): l'amministratore cancella il tentativo e la persona rigioca da capo
+  ok((await err('select avvento_rigioca($1,$2,$3,$4,$5)',[PW,'Marco','','Elena',1]))==='NON_AUTORIZZATO','"Fai rigiocare": senza PIN amministratore no (NON_AUTORIZZATO)')
+  ok((await err('select avvento_rigioca($1,$2,$3,$4,$5)',[PW,'Marco','0000','Elena',1]))==='PIN_ADMIN_ERRATO','…né col PIN amministratore sbagliato')
+  ok((await classifica()).giorni.some(x=>x.name==='Elena'&&x.giorno===1),'(prima Elena è in classifica nella casella 1)')
+  ok((await one('select avvento_rigioca($1,$2,$3,$4,$5)',[PW,'Ricky','4321','elena',1])).ok===true,'l\'amministratore fa rigiocare Elena nella casella 1 (anche scrivendo il nome in minuscolo)')
+  c = await classifica()
+  ok(!c.giocati.some(x=>x.name==='Elena'&&x.giorno===1) && !c.giorni.some(x=>x.name==='Elena'),'il suo risultato è cancellato: non risulta più aver giocato e non è in classifica')
+  ok((await inizia(1,'Elena')).ok===true && (await gioca(1,'Elena',41)).ok===true,'Elena rigioca da capo e il nuovo risultato vale')
+  ok((await one(`select ripartenze from avvento_punti where name = 'Elena' and giorno = 1`))===0,'…con di nuovo tutte le ripartenze')
+  ok((await err('select avvento_rigioca($1,$2,$3,$4,$5)',[PW,'Ricky','4321','Gianni',1]))==='NIENTE_DA_RIFARE','chi non ha mai giocato quella casella: NIENTE_DA_RIFARE')
+  ok((await err('select avvento_rigioca($1,$2,$3,$4,$5)',['x','Ricky','4321','Elena',1]))==='PASSWORD_ERRATA','"Fai rigiocare" protetto dalla password')
   await q(`delete from avvento_punti where name = 'Elena'`)
   await inizia(2,'Luca'); await q(`update avvento_punti set created_at = now() - interval '5 minutes' where giorno = 2`)
   ok((await gioca(2,'Luca',10)).err==='TEMPO_SCADUTO','risultato arrivato troppo tardi (più di 3 minuti): rifiutato')
@@ -782,7 +793,7 @@ await q(`delete from app_config where k in ('notif_url','notif_key','vapid_pub',
 // ACCESSO PERSONALE: ognuno entra col suo PIN, e il database controlla CHI fa ogni azione
 {
   // ogni funzione che agisce a nome di qualcuno controlla l'identità (controllo sul testo di schema.sql)
-  const AZIONI = ['member_add','presenza','member_avatar','stories_list','story_like','story_add','story_seen','story_comment_add','story_comment_del','story_del','post_add','post_del','post_like','post_vote','reply_add','reply_del','album_create','photo_add','photo_comment_add','photo_vote','photo_comment_del','poll_create','poll_vote','poll_close','poll_del','ss_create','ss_join','ss_leave','ss_me','ss_reveal','ss_bought','ss_ask','ss_inbox','ss_answer','event_add','event_edit','event_del','event_rsvp','event_comment_add','event_comment_del','event_date_vote','event_fix_date','push_subscribe','avvento_inizia','avvento_gioca','avvento_fuori','attivita_list','attivita_nuove','attivita_viste','comment_like','luogo_add','luogo_edit','luogo_cero','luogo_del','medaglia_add','medaglia_del','avvento_parole_set','avvento_parole','avvento_chi','avvento_quiz_set','avvento_quiz']
+  const AZIONI = ['member_add','presenza','member_avatar','stories_list','story_like','story_add','story_seen','story_comment_add','story_comment_del','story_del','post_add','post_del','post_like','post_vote','reply_add','reply_del','album_create','photo_add','photo_comment_add','photo_vote','photo_comment_del','poll_create','poll_vote','poll_close','poll_del','ss_create','ss_join','ss_leave','ss_me','ss_reveal','ss_bought','ss_ask','ss_inbox','ss_answer','event_add','event_edit','event_del','event_rsvp','event_comment_add','event_comment_del','event_date_vote','event_fix_date','push_subscribe','avvento_inizia','avvento_gioca','avvento_fuori','avvento_rigioca','attivita_list','attivita_nuove','attivita_viste','comment_like','luogo_add','luogo_edit','luogo_cero','luogo_del','medaglia_add','medaglia_del','avvento_parole_set','avvento_parole','avvento_chi','avvento_quiz_set','avvento_quiz']
   const senzaIo = AZIONI.filter(f => { const m = SCHEMA.match(new RegExp('create or replace function ' + f + '\\([\\s\\S]*?end \\$\\$;')); return !m || !/perform _io\(p_(name|author|organizer)\)/.test(m[0]) })
   ok(senzaIo.length === 0, `tutte le ${AZIONI.length} funzioni che agiscono a nome di qualcuno controllano chi sei` + (senzaIo.length ? ': mancano ' + senzaIo : ''))
   await db.exec(IO_VERO)   // da qui il controllo è quello vero
