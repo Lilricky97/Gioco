@@ -683,6 +683,24 @@ await q(`delete from app_config where k in ('notif_url','notif_key','vapid_pub',
   c = await classifica()
   ok(!c.giorni.some(x=>x.name==='Ricky') && !c.totale.some(x=>x.name==='Ricky') && c.giorni.find(x=>x.giorno===1&&x.pos===1).name==='Marco','Ricky sparisce dalla classifica, Marco torna primo')
   ok((await inizia(3,'RICKY')).err==='FUORI_CLASSIFICA','Ricky non può più giocare per la classifica (solo in prova)')
+  // classifica generale a pari punti: prima chi ha più 🏆 (caselle vinte), poi chi ha giocato prima (Ricky, 9/12/2026)
+  {
+    await q('create temp table avv_bk as select * from avvento_punti'); await q('delete from avvento_punti where true')
+    await oggi('2026-12-08')   // caselle 1, 2, 6, 7: vince chi fa di più
+    const fa = async (g, n, p, ore) => { await inizia(g, n); await gioca(g, n, p); await q(`update avvento_punti set created_at = now() - interval '${ore} hours' where giorno = ${g} and name = '${n}'`) }
+    // Bruno gioca sempre per primo; Aldo vince la casella 1 e arriva 5° nella 2; Bruno 2° nella 1 e 4° nella 2 → 6 punti a testa
+    await fa(1,'Bruno',10,50); await fa(1,'Aldo',20,40)
+    await fa(2,'Bruno',20,30); await fa(2,'Aldo',10,20); for (const [n,p] of [['Effe',50],['Gigi',40],['Ivo',30]]) await fa(2,n,p,10)
+    // Carla e Dario: una casella vinta a testa, 9 punti a testa; Dario ha giocato prima
+    await fa(6,'Dario',30,9); await fa(6,'Carla',20,8); await fa(7,'Carla',30,2); await fa(7,'Dario',20,1)
+    const T = (await classifica()).totale, pos = n => T.findIndex(x => x.name === n), riga = n => T.find(x => x.name === n)
+    ok(riga('Aldo').punti === 6 && riga('Bruno').punti === 6 && riga('Aldo').primi === 1 && riga('Bruno').primi === 0 && pos('Aldo') < pos('Bruno'),
+      'pari punti (6 e 6): davanti Aldo, che ha una 🏆, anche se Bruno ha giocato prima')
+    ok(riga('Carla').punti === 9 && riga('Dario').punti === 9 && riga('Carla').primi === 1 && riga('Dario').primi === 1 && pos('Dario') < pos('Carla'),
+      'pari punti e pari 🏆 (9 punti, una casella vinta a testa): davanti Dario, che ha giocato prima')
+    ok(T.every((x, i) => !i || T[i - 1].punti > x.punti || (T[i - 1].punti === x.punti && T[i - 1].primi >= x.primi)), 'tutta la classifica è in ordine: punti, poi 🏆')
+    await q('delete from avvento_punti where true'); await q('insert into avvento_punti select * from avv_bk'); await q('drop table avv_bk')
+  }
   // casella 3, il memory: vince chi fa MENO tempo (decimi di secondo), 0 = non finito
   await oggi('2026-12-03')
   for (const n of ['Anna','Marco','Luca','Sara','Paolo']) await inizia(3,n)
